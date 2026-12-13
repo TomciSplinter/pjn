@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PJN-01</title>
+<meta name="description" content="PJN-01, a fictional sensor platform that happens to coo. A scroll film built in code.">
+<script>document.documentElement.className='js';</script>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  /* One continuous 3D film on a single pinned stage: the scroll scrubs camera, backgrounds and
+     materials. Captions sit low and left like subtitles; instrument readouts hold the corners. */
+  --night:#04070e;
+  --horizon:#a9c3ea;
+  --cobalt:#1f4bff;
+  --bone:#e8e6e0;
+  --view:#c3c3be;
+  --paper:#f6f5f1;
+  --ink:#0a1438;
+  --frost:#eef3ff;
+  --signal:#ff5a2b;
+  --f-display:"Archivo","Arial Black","Helvetica Neue",Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --gut:clamp(18px,4.2vw,48px);
+  --vh:1vh;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--night);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--frost);font-family:var(--f-display);font-size:16px;line-height:1.45;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- stage layers ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg div{position:absolute;inset:0}
+.bg .night{background:
+  radial-gradient(140% 40% at 50% 116%,rgba(178,203,240,.95) 0%,rgba(104,146,214,.55) 34%,rgba(40,74,140,0) 70%),
+  linear-gradient(180deg,#020409 0%,#040811 22%,#081226 44%,#0e2148 64%,#17346a 84%,#234a8c 100%)}
+.bg .day{opacity:0;background:radial-gradient(95% 75% at 50% 38%,#f5f4f0 0%,#e8e6e0 58%,#d8d6cf 100%)}
+.bg .view{opacity:0;background:radial-gradient(110% 80% at 50% 42%,#cfcfca 0%,#c3c3be 55%,#b1b1ac 100%)}
+.bg .paper{display:none;background:var(--paper)}
+.bg .grain{opacity:.16;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.nogl #gl{display:none}
+#ov{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#fx line,#fx circle{fill:none;stroke-width:1;opacity:0;stroke:rgba(238,243,255,.75)}
+#fx.ink line,#fx.ink circle{stroke:rgba(10,20,56,.55)}
+.mk{position:absolute;left:0;top:0;width:19px;height:17px;margin:-22px 0 0 8px;display:grid;place-items:center;font:500 9px/1 var(--f-mono);color:var(--ink);border:1px solid rgba(10,20,56,.45);background:rgba(246,245,241,.9);opacity:0}
+.mk.on{background:var(--signal);border-color:var(--signal);color:#fff}
+.tag{position:absolute;left:0;top:0;font:500 10px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--frost);border:1px solid rgba(238,243,255,.6);padding:4px 7px;background:rgba(4,7,14,.55);white-space:nowrap;opacity:0}
+.tag.ink{color:var(--ink);border-color:rgba(10,20,56,.6);background:rgba(240,239,234,.78)}
+.tag b{font-weight:600;color:var(--signal)}
+.wl{position:absolute;top:0;bottom:0;left:0;width:1px;background:#fff;box-shadow:0 0 14px 3px rgba(120,160,255,.85);opacity:0}
+.glitch i{position:absolute;left:0;top:0;background:rgba(238,235,227,.5);opacity:0}
+.glitch i:nth-child(3n){background-color:rgba(238,235,227,.28);background-image:repeating-linear-gradient(90deg,rgba(10,20,56,.2) 0 1px,transparent 1px 7px),repeating-linear-gradient(0deg,rgba(10,20,56,.2) 0 1px,transparent 1px 7px)}
+.glitch i:nth-child(4n){background:rgba(31,75,255,.22)}
+.flash{position:fixed;inset:0;z-index:9;background:#fff;opacity:0;pointer-events:none}
+.sweep{position:fixed;left:0;right:0;top:0;height:1px;z-index:6;background:rgba(214,228,255,.7);box-shadow:0 0 14px 2px rgba(120,160,255,.55);opacity:0;pointer-events:none}
+.sweep.ink{background:rgba(31,75,255,.4);box-shadow:none}
+
+/* ---------- corner readouts ---------- */
+.hud{position:fixed;inset:0;z-index:5;pointer-events:none;font:500 10px/1.55 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.hud>div{position:absolute;color:var(--frost);transition:opacity .2s,color .15s;white-space:nowrap}
+.hud>div.ink{color:var(--ink)}
+.hud b{font-weight:600}
+.hud .dim{opacity:.62}
+.hud .tl{left:var(--gut);top:calc(var(--gut)*.72)}
+.hud .tr{right:var(--gut);top:calc(var(--gut)*.72);text-align:right}
+.hud .bl{left:var(--gut);bottom:calc(var(--gut)*.72)}
+.hud .br{right:var(--gut);bottom:calc(var(--gut)*.72);text-align:right}
+.hud.blink>div{opacity:.25}
+.hud.boxed>div,.hud.boxed>div.ink{color:var(--frost);background:rgba(4,7,14,.64);box-shadow:0 0 0 6px rgba(4,7,14,.64)}
+.hud.plate .bl,.hud.plate .br{background:rgba(4,7,14,.64);box-shadow:0 0 0 6px rgba(4,7,14,.64)}
+.hud.sheet>div.ink{background:rgba(246,245,241,.84);box-shadow:0 0 0 5px rgba(246,245,241,.84)}
+@media (max-width:520px){.hud .bl .wide{display:none}}
+@media (min-width:1100px){.hud{font-size:11px}.tag{font-size:11px}}
+
+/* ---------- film ---------- */
+main{position:relative;z-index:3}
+.film{position:relative;padding:64px var(--gut)}
+.cap{max-width:880px;margin-bottom:28px}
+.cap h1,.cap h2{font:900 clamp(30px,min(7.3vw,calc(var(--vh)*11)),96px)/.9 var(--f-display);font-stretch:125%;letter-spacing:-.012em;text-transform:uppercase;text-wrap:balance}
+.cap p{font:450 clamp(15px,1.25vw,18px)/1.5 var(--f-display);max-width:36ch;margin-top:16px;opacity:.82}
+.cap .go{display:inline-block;margin-top:20px;font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;padding:12px 15px;border:1px solid rgba(238,243,255,.7);pointer-events:auto;transition:background .15s,color .15s}
+.cap .go:hover{background:var(--frost);color:var(--night)}
+.cap .hint{display:none;font:500 10px/1.4 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.62;margin:14px 0 0 18px;vertical-align:middle}
+.js .cap .hint{display:inline-block}
+.js.nogl .cap .hint{display:none}
+.cap.ink{color:var(--ink)}
+.cap.lit{text-shadow:0 1px 18px rgba(4,10,40,.75),0 0 2px rgba(4,10,40,.5)}
+.cap.lit::before{content:"";position:absolute;z-index:-1;inset:-46px -30% -90px -80px;background:radial-gradient(closest-side,rgba(4,10,40,.5),rgba(4,10,40,0))}
+.nogl .cap.lit{color:var(--ink);text-shadow:none}
+.nogl .cap.lit::before{display:none}
+.cap .meter{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:1;font-variant-numeric:tabular-nums}
+.cue{font:500 10px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.dots{position:relative;margin:0 auto}
+.dots canvas{position:absolute;inset:0;width:100%;height:100%}
+.dots .l-glow{filter:blur(calc(var(--p,6px)*1.2));opacity:.95}
+.dots .l-far{filter:blur(calc(var(--p,6px)*3.2));opacity:.55}
+.dots .l-core{filter:blur(calc(var(--p,6px)*.06))}
+
+/* pinned layout, only once the script is running */
+.js .film{padding:0;height:calc(var(--vh)*100*var(--len,14));cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.js.drag,.js.drag .film{cursor:grabbing}
+.js.nogl .film{cursor:auto}
+.js .pin{position:sticky;top:0;height:calc(var(--vh)*100);overflow:hidden;pointer-events:none}
+.js .cap{position:absolute;left:var(--gut);bottom:calc(var(--gut) + 42px);width:calc(100% - var(--gut)*2);margin:0;opacity:0;transition:opacity .28s}
+@media (min-aspect-ratio:17/20){.js .cap{width:min(46vw,860px)}.js .cap.wide{width:min(60vw,980px)}}
+@media (max-aspect-ratio:17/20) and (min-width:600px){.js .cap{width:min(58%,560px)}.js .cap.wide{width:min(74%,720px)}}
+.js .cap.on{opacity:1}
+.js .cap .w{display:inline-block;opacity:0;transition:opacity 0s linear .3s}
+.js .cap.on .w{opacity:1;transition:opacity 0s linear calc(var(--i)*80ms + 40ms)}
+.js .cap p,.js .cap .go{opacity:0;transition:opacity .4s}
+.js .cap.on p{opacity:.82;transition-delay:.45s}
+.js .cap.on .go,.js .cap.on .meter{opacity:1;transition-delay:.5s}
+.js .cap:not(.on) .go{visibility:hidden}
+.js .cue{position:absolute;right:var(--gut);bottom:calc(var(--gut) + 42px);opacity:0;transition:opacity .3s;writing-mode:vertical-rl}
+.js .cue.on{opacity:.7}
+@media (max-aspect-ratio:17/20){.js .cap.hero p{max-width:min(36ch,calc(100% - 30px))}}
+@media (max-aspect-ratio:17/20){.js .cap .hint{display:block;margin:12px 0 0}}
+.js .cue::after{content:"";display:block;width:1px;height:44px;margin:10px auto 0;background:currentColor;transform-origin:top;animation:cue 1.8s cubic-bezier(.6,0,.2,1) infinite}
+@media (min-aspect-ratio:17/20){.js .cue{writing-mode:horizontal-tb;right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--gut)*.72);text-align:center}.js .cue::after{height:26px;margin-top:8px}}
+@media (max-height:560px){
+  .cap h1,.cap h2{font-size:clamp(24px,calc(var(--vh)*9),60px)}
+  .cap p{margin-top:10px;font-size:14px;line-height:1.4}
+  .cap .go{margin-top:12px;padding:10px 13px}
+}
+@keyframes cue{0%{transform:scaleY(0)}55%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.js .pin .dots{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);opacity:0;transition:opacity .25s}
+.js .pin .dots.on{opacity:1}
+@media (min-aspect-ratio:1/1){.js .pin .dots{top:21%}}
+
+/* ---------- end card ---------- */
+.end{position:relative;min-height:calc(var(--vh)*100);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:calc(var(--vh)*27) var(--gut) 112px;text-align:center}
+.card{position:relative;width:min(100%,620px);padding:clamp(20px,3.4vw,34px) clamp(14px,3vw,34px) clamp(22px,3.4vw,34px)}
+.card>.c{position:absolute;width:11px;height:11px;border:1px solid rgba(238,243,255,.75)}
+.card>.c.a{left:0;top:0;border-right:0;border-bottom:0}
+.card>.c.b{right:0;top:0;border-left:0;border-bottom:0}
+.card>.c.d{left:0;bottom:0;border-right:0;border-top:0}
+.card>.c.e{right:0;bottom:0;border-left:0;border-top:0}
+.cmdline{font:500 clamp(13px,1.5vw,17px)/1.3 var(--f-mono);margin-top:4px;white-space:nowrap}
+.cmdline .cur{display:inline-block;width:.6em;height:1.05em;margin-left:.35em;background:var(--horizon);vertical-align:-.16em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.tagline{font:900 clamp(15px,2vw,22px)/1 var(--f-display);font-stretch:125%;text-transform:uppercase;margin-top:18px}
+.tally{font:500 11px/1.6 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:rgba(238,243,255,.78);font-variant-numeric:tabular-nums;max-width:44ch;text-wrap:balance}
+.tally i{display:inline-block;height:.9em;width:var(--w,6ch);background:rgba(238,243,255,.78);vertical-align:-.1em}
+#req{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--frost);background:transparent;border:1px solid rgba(238,243,255,.75);padding:15px 20px;cursor:pointer;transition:background .15s,color .15s}
+#req:hover{background:var(--frost);color:var(--night)}
+#req:disabled{opacity:.45;cursor:default;background:transparent;color:var(--frost)}
+.reply{min-height:3em;max-width:40ch;font:500 12px/1.5 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--horizon)}
+.end footer{position:absolute;left:var(--gut);right:var(--gut);bottom:calc(var(--gut)*.72 + 44px);font:400 11px/1.5 var(--f-mono);color:rgba(238,243,255,.56);text-wrap:balance}
+
+@media (prefers-reduced-motion:reduce){
+  .js .cap .w,.js .cap.on .w{transition:none}
+  .js .cue::after,.cmdline .cur{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="night"></div><div class="day" id="bgDay"></div><div class="view" id="bgView"></div><div class="paper" id="bgPaper"></div><div class="grain"></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div id="ov" aria-hidden="true">
+  <svg id="fx"><circle id="ring"/><line/><line/><line/></svg>
+  <span class="mk">01</span><span class="mk">02</span><span class="mk">03</span><span class="mk">04</span><span class="mk">05</span>
+  <span class="tag"></span><span class="tag"></span><span class="tag"></span>
+  <i class="wl" id="wl1"></i><i class="wl" id="wl2"></i>
+  <div class="glitch" id="glitch"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+
+<div class="hud" id="hud" aria-hidden="true">
+  <div class="tl"><b>PJN-01</b><br><span id="hudState">Watching</span> <span class="dim" id="hudSub">sector 12</span></div>
+  <div class="tr"><span class="dim" id="hudK1">Units</span> <b id="hudV1">412,906</b><br><span class="dim" id="hudK2">Airborne</span> <b id="hudV2">61.2%</b></div>
+  <div class="bl"><span id="hudCode">CL7-0417 HDG 271</span><span class="wide dim" id="hudCode2"> ALT 038 SIG -61</span></div>
+  <div class="br"><span class="dim">Matter</span> <b id="hudMatter">Shadow</b><br><span class="dim">Next sweep</span> <b id="hudClock">23:59:41</b></div>
+</div>
+
+<main>
+  <div class="film" id="film" data-ch="2.6,3.6,3,2.4,5">
+    <div class="pin">
+      <div class="cap hero on" data-range="0,0.16">
+        <h1>Nobody looks twice at a pigeon.</h1>
+        <p>PJN-01 is a data platform for governments. Our sensors walk, coo and beg for crumbs.</p>
+        <a class="go" href="#briefing">Request a briefing</a><span class="hint" id="hint">Drag to turn the bird</span>
+      </div>
+      <div class="cap" data-range="0.46,0.93">
+        <h2>We built one that looks back.</h2>
+      </div>
+      <div class="cap ink" data-range="1.05,1.26">
+        <h2>It is not all bird.</h2>
+      </div>
+      <div class="cap ink" data-range="1.3,1.384">
+        <h2>Optic</h2>
+        <p>48 megapixels behind each eye.</p>
+      </div>
+      <div class="cap ink" data-range="1.392,1.472">
+        <h2>Acoustic</h2>
+        <p>Six microphones in a collar under the neck feathers.</p>
+      </div>
+      <div class="cap ink" data-range="1.48,1.56">
+        <h2>Core</h2>
+        <p>31 watt-hours. Nine days between charges.</p>
+      </div>
+      <div class="cap ink" data-range="1.568,1.648">
+        <h2>Uplink</h2>
+        <p>2.4 Mbps from an aerial laid along the tail.</p>
+      </div>
+      <div class="cap ink" data-range="1.656,1.74">
+        <h2>Power</h2>
+        <p>Inductive coils on both legs. It charges where it perches.</p>
+      </div>
+      <div class="cap ink" data-range="1.76,1.862">
+        <h2>The bird collects. The platform connects.</h2>
+      </div>
+      <div class="cap ink" data-range="2.2,2.48">
+        <h2>This is your camera network.</h2>
+      </div>
+      <div class="cap lit" data-range="2.56,2.97">
+        <h2>Most of it is dark.</h2>
+      </div>
+      <div class="dots" id="cmd" role="img" aria-label="Terminal command: pjn-01 release, all units"></div>
+      <div class="cap ink" data-range="4.1,4.27">
+        <h2>This is your city.</h2>
+      </div>
+      <div class="cap ink wide" data-range="4.34,4.5">
+        <h2>Every ledge has a view.</h2>
+      </div>
+      <div class="cap lit wide" data-range="4.74,4.985">
+        <h2>One&nbsp;flock. One&nbsp;picture.</h2>
+        <p class="meter"><span id="covPct">99.7%</span> of 26,201 ledges covered</p>
+      </div>
+      <div class="cue on" data-range="0,0.08">Scroll</div>
+    </div>
+  </div>
+
+  <section class="end" id="briefing">
+    <div class="card" id="card">
+      <i class="c a"></i><i class="c b"></i><i class="c d"></i><i class="c e"></i>
+      <h2 class="sr">PJN-01</h2>
+      <div class="dots" id="logo" aria-hidden="true"></div>
+      <p class="cmdline">$ pjn-01 request --briefing<span class="cur"></span></p>
+      <p class="tagline">Runs on breadcrumbs.</p>
+    </div>
+    <p class="tally">412,906 units in service. Operated by <i style="--w:7ch"></i> Ministry of the Interior, Department of <i style="--w:9ch"></i> and 12 other governments. 0 press releases.</p>
+    <button type="button" id="req">Request a briefing</button>
+    <p class="reply" id="reply" aria-hidden="true"></p>
+    <p class="sr" id="replySr" role="status"></p>
+    <footer>PJN-01 is a work of fiction and is not affiliated with any real company, product or programme. No birds were modified.</footer>
+  </section>
+</main>
+
+<div class="sweep" id="sweep" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const D=document, root=D.documentElement;
+root.classList.add('js');
+const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const $=(s,r)=>(r||D).querySelector(s), $$=(s,r)=>Array.from((r||D).querySelectorAll(s));
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, sat=x=>x<0?0:x>1?1:x, lerp=(a,b,t)=>a+(b-a)*t;
+const ss=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)};
+const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const pad2=n=>(n<10?'0':'')+n;
+
+/* ---------- viewport ---------- */
+let vw=1,vh=1,P=false,lastW=0,lastH=0,resized=true;
+function measure(){
+  const w=window.innerWidth,h=window.innerHeight;
+  if(w!==lastW||Math.abs(h-lastH)>140){lastW=w;lastH=h;root.style.setProperty('--vh',(h/100)+'px');}
+  vw=w;vh=h;P=vw/vh<.85;resized=true;
+}
+measure();
+window.addEventListener('resize',measure);
+
+/* ---------- dot-matrix type ---------- */
+const GLY={};
+(function(){
+  const src={
+    A:'.###. #...# #...# ##### #...# #...# #...#',B:'####. #...# #...# ####. #...# #...# ####.',
+    C:'.###. #...# #.... #.... #.... #...# .###.',D:'####. #...# #...# #...# #...# #...# ####.',
+    E:'##### #.... #.... ####. #.... #.... #####',F:'##### #.... #.... ####. #.... #.... #....',
+    G:'.###. #...# #.... #.### #...# #...# .###.',H:'#...# #...# #...# ##### #...# #...# #...#',
+    I:'.###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.',J:'..### ...#. ...#. ...#. ...#. #..#. .##..',
+    K:'#...# #..#. #.#.. ##... #.#.. #..#. #...#',L:'#.... #.... #.... #.... #.... #.... #####',
+    M:'#...# ##.## #.#.# #.#.# #...# #...# #...#',N:'#...# ##..# #.#.# #..## #...# #...# #...#',
+    O:'.###. #...# #...# #...# #...# #...# .###.',P:'####. #...# #...# ####. #.... #.... #....',
+    Q:'.###. #...# #...# #...# #.#.# #..#. .##.#',R:'####. #...# #...# ####. #.#.. #..#. #...#',
+    S:'.#### #.... #.... .###. ....# ....# ####.',T:'##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..',
+    U:'#...# #...# #...# #...# #...# #...# .###.',V:'#...# #...# #...# #...# #...# .#.#. ..#..',
+    W:'#...# #...# #...# #.#.# #.#.# ##.## #...#',X:'#...# #...# .#.#. ..#.. .#.#. #...# #...#',
+    Y:'#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..',Z:'##### ....# ...#. ..#.. .#... #.... #####',
+    '0':'.###. #...# #..## #.#.# ##..# #...# .###.','1':'..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.',
+    '2':'.###. #...# ....# ...#. ..#.. .#... #####','3':'##### ...#. ..#.. ...#. ....# #...# .###.',
+    '4':'...#. ..##. .#.#. #..#. ##### ...#. ...#.','5':'##### #.... ####. ....# ....# #...# .###.',
+    '6':'..##. .#... #.... ####. #...# #...# .###.','7':'##### ....# ...#. ..#.. .#... .#... .#...',
+    '8':'.###. #...# #...# .###. #...# #...# .###.','9':'.###. #...# #...# .#### ....# ...#. .##..',
+    '$':'..#.. .#### #.#.. .###. ..#.# ####. ..#..','-':'..... ..... ..... ##### ..... ..... .....',
+    '.':'..... ..... ..... ..... ..... .##.. .##..','/':'..... ....# ...#. ..#.. .#... #.... .....',
+    '_':'..... ..... ..... ..... ..... ..... #####',':':'..... .##.. .##.. ..... .##.. .##.. .....',
+    '>':'#.... .#... ..#.. ...#. ..#.. .#... #....'
+  };
+  for(const k in src)GLY[k]=src[k].replace(/ /g,'');
+  GLY[' ']='.'.repeat(35);
+})();
+
+function Dots(host,opt){
+  this.host=host;this.o=Object.assign({maxPitch:12,cursor:false,pad:4},opt||{});
+  this.layers=['l-far','l-glow','l-core'].map(n=>{const c=D.createElement('canvas');c.className=n;host.appendChild(c);return c;});
+  this.ctx=this.layers.map(c=>c.getContext('2d'));
+  this.lines=[''];this.total=0;this.key='';
+}
+Dots.prototype.set=function(lines){this.lines=lines;this.total=lines.reduce((a,l)=>a+l.length,0);this.fit();};
+Dots.prototype.fit=function(){
+  const o=this.o,avail=(this.host.parentNode.clientWidth||320)-(o.inset||0);
+  let cols=1;for(const l of this.lines)cols=Math.max(cols,l.length*6-1+(o.cursor?6:0));
+  const rows=this.lines.length*7+(this.lines.length-1)*4;
+  const pitch=clamp(avail/(cols+o.pad*2),1.5,o.maxPitch);
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.round((cols+o.pad*2)*pitch),h=Math.round((rows+o.pad*2)*pitch);
+  this.p=pitch;this.dpr=dpr;
+  this.host.style.width=w+'px';this.host.style.height=h+'px';this.host.style.setProperty('--p',pitch+'px');
+  for(const c of this.layers){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+  this.key='';
+};
+Dots.prototype.draw=function(n,cursorOn,seed){
+  const key=n+'/'+(cursorOn?1:0)+'/'+(seed||0);if(key===this.key)return;this.key=key;
+  const p=this.p*this.dpr,pad=this.o.pad*p,d=p*.72,off=(p-d)/2;
+  const [g2,g,c]=this.ctx;
+  for(const x of this.ctx)x.clearRect(0,0,this.layers[0].width,this.layers[0].height);
+  g2.fillStyle='#3f74ff';g.fillStyle='#86b2ff';c.fillStyle='#f4f8ff';
+  const R=seed?rng(seed):null;
+  let cnt=0,curC=0,curL=0;
+  outer:for(let li=0;li<this.lines.length;li++){
+    const line=this.lines[li];
+    for(let ci=0;ci<line.length;ci++){
+      if(cnt>=n)break outer;
+      const gl=GLY[line[ci]]||GLY[' '];
+      for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(gl.charCodeAt(r*5+k)===35){
+        if(R&&R()<.05)continue;
+        const X=pad+(ci*6+k)*p,Y=pad+(li*11+r)*p;
+        g2.fillRect(X,Y,p,p);g.fillRect(X,Y,p,p);c.fillRect(X+off,Y+off,d,d);
+      }
+      cnt++;curC=ci+1;curL=li;
+    }
+  }
+  if(cursorOn){
+    if(n>0&&n<this.total&&curC===this.lines[curL].length&&curL<this.lines.length-1){curL++;curC=0;}
+    const X=pad+curC*6*p,Y=pad+curL*11*p;
+    g2.fillRect(X,Y,5*p,7*p);g.fillRect(X,Y,5*p,7*p);c.fillRect(X+off,Y+off,5*p-off*2,7*p-off*2);
+  }
+};
+
+/* ---------- small text effects ---------- */
+const SCR='ABCDEFGHJKLMNPRSTUVXZ0123456789<>/#';
+let started=false;
+function scramble(el,text){
+  if(el._t===text)return;el._t=text;
+  if(reduced||!started){el.textContent=text;return;}
+  const t0=performance.now(),dur=240+text.length*16;cancelAnimationFrame(el._r);
+  (function step(now){
+    const k=(now-t0)/dur;if(k>=1){el.textContent=text;return;}
+    const n=Math.floor(k*text.length);let s=text.slice(0,n);
+    for(let i=n;i<text.length;i++)s+=text[i]===' '?' ':SCR[(Math.random()*SCR.length)|0];
+    el.textContent=s;el._r=requestAnimationFrame(step);
+  })(t0);
+}
+function setText(el,text){if(el._t!==text){el._t=text;el.textContent=text;}}
+function typeInto(el,text,cps){
+  el.textContent='';if(reduced){el.textContent=text;return;}
+  let i=0;const id=setInterval(()=>{i++;el.textContent=text.slice(0,i);if(i>=text.length)clearInterval(id);},1000/(cps||38));
+}
+
+
+// captions: words arrive one at a time, like film subtitles
+$$('.cap h1,.cap h2').forEach(h=>{
+  const txt=h.textContent.trim();h.setAttribute('aria-label',txt);h.textContent='';
+  txt.split(/[ \n\t]+/).forEach((w,i)=>{const s=D.createElement('span');s.className='w';s.style.setProperty('--i',i);s.setAttribute('aria-hidden','true');s.textContent=w;h.appendChild(s);h.appendChild(D.createTextNode(' '));});
+});
+
+/* ---------- film timeline ----------
+   tau runs 0..5 across the five chapters of the pinned film, then 5..6 while the end card scrolls in:
+   0 head close-up, 1 x-ray and the tour of its parts, 2 camera wall, 3 release and flight, 4 city, 5 landing. */
+const film=$('#film'),endEl=$('#briefing');
+const CH=film.dataset.ch.split(',').map(Number),CUM=[0];CH.forEach(c=>CUM.push(CUM[CUM.length-1]+c));
+const NCH=CH.length;
+root.style.setProperty('--len',CUM[NCH]+1);
+let tau=0,ptau=-1,endK=0;
+function readFilm(){
+  const s=clamp(-film.getBoundingClientRect().top/vh,0,CUM[NCH]);
+  let k=0;while(k<NCH-1&&s>=CUM[k+1])k++;
+  tau=k+(s-CUM[k])/CH[k];
+  endK=sat((vh-endEl.getBoundingClientRect().top)/vh);
+  if(endK>0)tau=NCH+endK;
+}
+// piecewise track over tau: flat [t0,v0,t1,v1,...], eased between keys
+function TR(x,k){
+  if(x<=k[0])return k[1];
+  for(let i=2;i<k.length;i+=2)if(x<=k[i]){const u=(x-k[i-2])/(k[i]-k[i-2]);return k[i-1]+(k[i+1]-k[i-1])*u*u*(3-2*u);}
+  return k[k.length-1];
+}
+const KY={
+  // camera: orbit around the bird (yaw 0 = its left profile, -PI/2 = head on, PI/2 = from behind), framing and screen anchor.
+  // The city chapter is one full turn around the bird, a new position every half screen or so.
+  yaw:[0,-.14,.6,-.34,1,-.22,1.22,-.16,1.34,-.3,1.43,-.08,1.52,.16,1.61,.62,1.7,.1,1.79,-.22,1.92,-.3,2.2,-.5,2.5,-.62,2.95,-.74,3.42,-1.571,3.9,-1.64,
+       4.22,-.55,4.3,-.5,4.42,.05,4.54,1.2,4.66,1.571,4.8,3.6,4.92,5.0,5,5.5,5.7,5.783],
+  pitch:[0,.03,1,.06,1.22,.03,1.52,.1,1.61,.16,1.7,-.02,1.79,.05,2.2,.08,2.95,.13,3.42,.2,3.9,.24,4.22,.5,4.42,.1,4.54,.3,4.66,1.32,4.8,.34,4.92,.42,5,.44,5.7,.06],
+  fov:[2.1,30,2.95,38,3.42,30,4,30,4.22,42,5,42,5.7,30],
+  wp:[0,.8,.6,1,1,.74,1.22,.74,1.34,.72,1.43,.9,1.52,1.4,1.61,1.3,1.7,1,1.79,2.4,1.92,1.5,2.04,2.2,2.2,4.6,2.5,8.5,2.95,15,3.42,3.6,3.95,3.4,4.22,5.4,4.42,4.6,4.54,4.6,4.66,6.4,4.8,5.2,5,5.8],
+  hl:[0,.82,.6,1,1,.8,1.22,.8,1.34,.78,1.43,.95,1.52,1.35,1.61,1.3,1.7,1.05,1.79,2.2,1.92,1.3,2.04,2.4,2.2,4.2,2.5,7.5,2.95,13,3.42,2.8,3.95,2.6,4.22,4.6,4.42,3.8,4.54,3.8,4.66,6,4.8,4.4,5,5],
+  fx:[0,.575,.6,.52,1,.52,1.22,.52,1.34,.56,1.43,.43,1.52,0,1.61,-.62,1.7,.02,1.79,-.08,1.92,.2,2.04,-.05,2.2,-.05,2.95,.2,3.42,0],
+  fy:[0,.535,.6,.49,1,.47,1.22,.47,1.34,.53,1.43,.34,1.52,-.02,1.61,-.15,1.7,-.36,1.79,.02,1.92,.2,2.04,0,2.2,-.12,2.5,-.45,2.95,-.85,3.42,.06,4.4,0],
+  axp:[0,.12,.6,.05,1,.16,1.22,.16,1.34,.05,1.52,0,1.79,0,2.95,.05,3.42,0,3.98,0,4.22,.12,4.42,0,4.66,0,4.8,.05,5,-.08],
+  ayp:[0,.3,.6,.32,1,.4,1.22,.4,1.34,.3,1.79,.3,1.92,.2,2.2,.24,2.95,.12,3.42,-.2,3.98,-.2,4.22,.42,4.42,.3,4.66,.2,4.8,.36,5,.42],
+  axl:[0,.36,.6,.34,1,.36,1.22,.36,1.34,.3,1.52,.2,1.61,.3,1.7,.25,1.79,.4,1.92,.2,2.2,.2,2.95,.12,3.42,0,3.98,0,4.22,.16,4.42,.1,4.66,.2,4.8,.14,5,-.06],
+  ayl:[0,.1,.6,.1,1,.08,1.22,.08,1.34,.14,1.52,.2,1.7,.3,1.79,.1,1.92,.05,2.2,.05,3.42,-.2,3.98,-.2,4.22,.36,4.42,.25,4.66,.1,4.8,.3,5,.36],
+  // bird: pose and matter
+  morph:[3.04,0,3.3,1,5.15,1,5.65,0],
+  flap:[3.1,0,3.36,.5,4,.5,4.22,1,5.1,1,5.6,0],
+  fsp:[3.9,3.2,4.22,9.5],
+  brz:[4.1,0,4.3,.05,5.1,.05,5.6,0],
+  data:[.2,0,.62,1],
+  // the x-ray band opens left to right; it closes right to left in two steps, first the negative, then the cells
+  w1:[1,-1.3,1.14,1.3,1.87,1.3,2,-1.3],
+  w3:[1.84,1.3,1.97,-1.3],
+  rad:[3.26,0,3.46,3.4,3.88,3.4,4,0],
+  glow:[2.1,0,2.2,1],
+  eye:[2,1,2.6,.8,3.05,.8,3.2,0,3.96,0,4.06,.75,5,.75,5.6,.9],
+  eyeS:[0,.24,.6,.2,1,.18,2.2,.16,4.22,.13,5,.13,5.6,.15],
+  // backgrounds
+  bgView:[2.04,0,2.2,1,3,1,3.2,0],
+  bgDay:[4,0,4.1,1,5.05,1,5.5,0],
+  // the wall of cameras, which later tips over and becomes the city
+  build:[2.06,0,2.55,1],
+  tex:[2.5,0,2.85,1],
+  live0:[2.86,0,2.95,1],
+  dim:[3,1,3.18,.06,3.98,.06,4.08,1],
+  city:[4,0,4.24,1],
+  cover:[4.5,0,4.78,1.05],
+  gx:[3.04,0,3.45,1.5,4,2,4.24,-3,5,9],
+  gy:[3.04,-.545,3.45,-4.5,4,-6,4.24,-4.4,5,-4.4,6,-10],
+  gz:[3.04,-1.9,3.45,-13,4,-16,4.24,2],
+  grot:[4,0,4.24,-1.5708],
+  gs:[4,1,4.24,.42],
+  fogA:[2.9,1.6,3.3,.7,4,.7,4.24,1.25,4.54,1.25,4.66,2,4.8,1.25,5,1.25,5.45,.3],
+  fogB:[2.9,6,3.3,2.2,4,2.2,4.24,3.3,4.54,3.3,4.66,4.4,4.8,3.3,5,3.3,5.45,1.1],
+  // viewport gizmos and glitch blocks
+  giz:[2.06,0,2.18,1,2.55,1,2.8,0,3.04,0,3.12,1,3.3,1,3.44,0],
+  sil:[5,0,5.25,1],
+  gl:[1,0,1.04,.5,1.2,0,1.84,0,1.92,.5,2.04,0,2.45,0,2.6,1,2.85,0,3.02,0,3.12,.6,3.4,0,3.9,0,3.98,.5,4.2,0]
+};
+
+const ranged=$$('[data-range]').map(el=>{const r=el.dataset.range.split(',').map(Number);return{el,a:r[0],b:r[1],on:null};});
+const mkEls=$$('.mk'),gEls=$$('#glitch i');
+const hudDivs=$$('#hud>div'),hud=$('#hud'),hudState=$('#hudState'),hudSub=$('#hudSub'),hudK1=$('#hudK1'),hudV1=$('#hudV1'),hudK2=$('#hudK2'),hudV2=$('#hudV2'),hudCode=$('#hudCode'),hudCode2=$('#hudCode2'),hudClock=$('#hudClock'),hudMatter=$('#hudMatter');
+const flashEl=$('#flash'),sweepEl=$('#sweep'),covPct=$('#covPct');
+const fxEl=$('#fx'),ring=$('#ring'),tls=$$('#fx line'),tags=$$('.tag'),wl1=$('#wl1'),wl2=$('#wl2');
+const bgDay=$('#bgDay'),bgView=$('#bgView'),bgPaper=$('#bgPaper');
+const cardEl=$('#card');
+if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe sideways to turn the bird';
+let flashV=0;
+const par={x:0,y:0,tx:0,ty:0};
+window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!root.classList.contains('drag')){par.tx=(e.clientX/vw)*2-1;par.ty=(e.clientY/vh)*2-1;}},{passive:true});
+function flash(v){if(reduced)return;flashV=Math.max(flashV,v==null?1:v);}
+
+const cmd=new Dots($('#cmd'),{maxPitch:10,cursor:true,pad:4,inset:36});
+const logo=new Dots($('#logo'),{maxPitch:9.5,cursor:false,pad:4});
+function fitDots(){
+  cmd.set(vw<760?['$ PJN-01','RELEASE --ALL']:['$ PJN-01 RELEASE --ALL']);
+  logo.set(['PJN-01']);logo.draw(10,false,0);
+}
+
+/* ---------- the bird, as signed distance fields ----------
+   One shape per pose. Each is sampled once on a grid; the grid gives both the smooth skin
+   (surface nets) and the data cells (one cube per surface cell), so the two always line up. */
+let PART=0;
+// primitives are built once so each sample costs a handful of multiplies and one or two square roots
+const E=(cx,cy,cz,rx,ry,rz,rot)=>{
+  const c=Math.cos(rot||0),s=Math.sin(rot||0),ax=1/(rx*rx),ay=1/(ry*ry),az=1/(rz*rz),m=Math.min(rx,ry,rz);
+  return(x,y,z)=>{x-=cx;y-=cy;z-=cz;const X=x*c+y*s,Y=y*c-x*s,a=X*X*ax,b=Y*Y*ay,d=z*z*az,k0=Math.sqrt(a+b+d),k1=Math.sqrt(a*ax+b*ay+d*az);return k1<1e-9?-m:k0*(k0-1)/k1;};
+};
+const C=(ax,ay,az,bx,by,bz,ra,rb)=>{
+  const dx=bx-ax,dy=by-ay,dz=bz-az,il=1/(dx*dx+dy*dy+dz*dz),dr=rb-ra;
+  return(x,y,z)=>{const px=x-ax,py=y-ay,pz=z-az;let h=(px*dx+py*dy+pz*dz)*il;h=h<0?0:h>1?1:h;const ex=px-dx*h,ey=py-dy*h,ez=pz-dz*h;return Math.sqrt(ex*ex+ey*ey+ez*ez)-(ra+dr*h);};
+};
+const smin=(a,b,k)=>{let h=.5+.5*(b-a)/k;h=h<0?0:h>1?1:h;return b+(a-b)*h-k*h*(1-h);};
+// parts: 0 body, 1 head and neck, 2 tail, 3/4 wings, 5 legs (6, the beak, is modelled on its own below)
+function pick(body,head,tail,wing,legs,z){
+  let p=0,m=body;if(head<m){m=head;p=1;}if(tail<m){m=tail;p=2;}if(wing<m){m=wing;p=z<0?3:4;}if(legs<m){m=legs;p=5;}
+  PART=p;
+  let d=smin(smin(body,head,.08),tail,.05);
+  if(wing<d)d=wing;if(legs<d)d=legs;
+  return d;
+}
+// standing: a rock pigeon in profile, beak toward +x
+const SP={
+  core:E(-.02,0,0,.50,.252,.232,.36),breast:E(.24,.005,0,.262,.248,.212),vent:E(-.40,-.13,0,.22,.095,.125,.36),
+  head:E(.555,.535,0,.128,.114,.104),brow:E(.607,.548,0,.082,.082,.076),neck:C(.30,.12,0,.49,.42,0,.175,.112),
+  beak:C(.655,.535,0,.845,.488,0,.04,.018),cere:E(.682,.572,0,.043,.03,.04),
+  tail:E(-.74,-.19,0,.30,.036,.12,.34),wing:E(-.13,.05,.196,.47,.188,.066,.30),tip:C(-.40,-.03,.18,-.80,-.19,.085,.056,.022),
+  thigh:E(-.02,-.215,.088,.085,.09,.068),shin:C(-.01,-.28,.09,.03,-.50,.095,.027,.023),
+  t1:C(.03,-.512,.095,.185,-.524,.095,.022,.017),t2:C(.03,-.512,.095,.16,-.524,.165,.021,.016),
+  t3:C(.03,-.512,.095,.16,-.524,.03,.021,.016),t4:C(.03,-.512,.095,-.065,-.524,.095,.021,.016)
+};
+function sdPerch(x,y,z){
+  const az=z<0?-z:z;
+  const body=smin(smin(SP.core(x,y,z),SP.breast(x,y,z),.10),SP.vent(x,y,z),.08);
+  const head=smin(smin(smin(SP.head(x,y,z),SP.brow(x,y,z),.04),SP.cere(x,y,z),.025),SP.neck(x,y,z),.09);
+  const wing=smin(SP.wing(x,y,az),SP.tip(x,y,az),.05);
+  let legs=SP.thigh(x,y,az),l;
+  if(y<-.2){l=SP.shin(x,y,az);if(l<legs)legs=l;l=SP.t1(x,y,az);if(l<legs)legs=l;l=SP.t2(x,y,az);if(l<legs)legs=l;l=SP.t3(x,y,az);if(l<legs)legs=l;l=SP.t4(x,y,az);if(l<legs)legs=l;}
+  return pick(body,head,SP.tail(x,y,z),wing,legs,z);
+}
+// flying: neck out, tail fanned, wings spread along z
+const SF={
+  core:E(0,0,0,.54,.205,.20,.03),breast:E(.22,-.015,0,.26,.205,.195),
+  head:E(.70,.085,0,.128,.114,.104),brow:E(.752,.095,0,.082,.082,.076),neck:C(.36,.02,0,.62,.07,0,.16,.11),
+  beak:C(.80,.08,0,.99,.045,0,.04,.018),cere:E(.827,.115,0,.043,.03,.04),legs:C(-.16,-.16,.08,-.46,-.17,.08,.036,.026)
+};
+function sdFly(x,y,z){
+  const az=z<0?-z:z;
+  const body=smin(SF.core(x,y,z),SF.breast(x,y,z),.10);
+  const head=smin(smin(smin(SF.head(x,y,z),SF.brow(x,y,z),.04),SF.cere(x,y,z),.025),SF.neck(x,y,z),.09);
+  // tail: a wedge that opens toward the back, scalloped at the end
+  let u=(-.42-x)/.66;u=u<0?0:u>1?1:u;
+  const tail=Math.max(Math.abs(y-.01+.03*u)-.03,az-.09-.25*u,x+.40,-1.09+.035*Math.cos(az*42)-x);
+  let t=(az-.14)/1.30;t=t<0?0:t>1?1:t;
+  const xc=.10-.42*t*t,yc=.07+.22*t-.07*t*t,th=.05-.023*t;
+  let ch=.40-.28*Math.pow(t,1.6);
+  if(x<xc)ch*=1+(.09+.3*ss(.55,1,t))*Math.cos(az*44)*ss(.18,.5,t);
+  const qx=(x-xc)/ch,qy=(y-yc)/th;
+  const wing=Math.max((Math.sqrt(qx*qx+qy*qy)-1)*(ch<th?ch:th),az-1.44,.12-az);
+  return pick(body,head,tail,wing,SF.legs(x,y,az),z);
+}
+// sample a shape on a grid of nodes, exactly near the surface and coarsely elsewhere; mirrored in z
+function makeField(sdf,b,h){
+  const x0=Math.round(b[0]/h)*h,y0=Math.round(b[2]/h)*h;
+  const nx=Math.round((b[1]-x0)/h)+1,ny=Math.round((b[3]-y0)/h)+1,kc=Math.round(b[4]/h),nz=2*kc+1;
+  const d=new Float32Array(nx*ny*nz),B=4,near=[],R=h*B*.866*1.8;
+  for(let bk=kc;bk<nz-1;bk+=B)for(let bj=0;bj<ny-1;bj+=B)for(let bi=0;bi<nx-1;bi+=B){
+    const i1=Math.min(bi+B,nx-1),j1=Math.min(bj+B,ny-1),k1=Math.min(bk+B,nz-1);
+    const dc=sdf(x0+(bi+i1)*.5*h,y0+(bj+j1)*.5*h,((bk+k1)*.5-kc)*h);
+    if(Math.abs(dc)<R)near.push(bi,bj,bk,i1,j1,k1);
+    else for(let k=bk;k<=k1;k++)for(let j=bj;j<=j1;j++)for(let i=bi;i<=i1;i++)d[i+nx*(j+ny*k)]=dc;
+  }
+  const done=new Uint8Array(nx*ny*nz);
+  for(let n=0;n<near.length;n+=6)
+    for(let k=near[n+2];k<=near[n+5];k++)for(let j=near[n+1];j<=near[n+4];j++)for(let i=near[n];i<=near[n+3];i++){
+      const q=i+nx*(j+ny*k);if(!done[q]){done[q]=1;d[q]=sdf(x0+i*h,y0+j*h,(k-kc)*h);}
+    }
+  for(let k=0;k<kc;k++)d.copyWithin(nx*ny*k,nx*ny*(2*kc-k),nx*ny*(2*kc-k+1));
+  return{nx,ny,nz,kc,d,h,x0,y0,z0:-kc*h};
+}
+// smooth skin: surface nets, one vertex per cell the surface passes through
+function fieldMesh(f,sdf){
+  const{nx,ny,nz,d,h,x0,y0,z0}=f,cx=nx-1,cy=ny-1,cz=nz-1,sxy=nx*ny;
+  const vid=new Int32Array(cx*cy*cz).fill(-1),pos=[],nor=[],part=[],idx=[],v=new Float32Array(8);
+  const E=[0,1,2,3,4,5,6,7,0,2,1,3,4,6,5,7,0,4,1,5,2,6,3,7];
+  for(let k=0;k<cz;k++)for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
+    const q=i+nx*(j+ny*k);let mask=0;
+    for(let m=0;m<8;m++){const val=d[q+(m&1)+((m>>1)&1)*nx+((m>>2)&1)*sxy];v[m]=val;if(val<0)mask|=1<<m;}
+    if(mask===0||mask===255)continue;
+    let px=0,py=0,pz=0,n=0;
+    for(let e=0;e<24;e+=2){
+      const a=E[e],c=E[e+1],va=v[a],vc=v[c];if((va<0)===(vc<0))continue;
+      const t=va/(va-vc);
+      px+=(a&1)+((c&1)-(a&1))*t;py+=((a>>1)&1)+(((c>>1)&1)-((a>>1)&1))*t;pz+=((a>>2)&1)+(((c>>2)&1)-((a>>2)&1))*t;n++;
+    }
+    const X=x0+(i+px/n)*h,Y=y0+(j+py/n)*h,Z=z0+(k+pz/n)*h;
+    const gx=v[1]+v[3]+v[5]+v[7]-v[0]-v[2]-v[4]-v[6],gy=v[2]+v[3]+v[6]+v[7]-v[0]-v[1]-v[4]-v[5],gz=v[4]+v[5]+v[6]+v[7]-v[0]-v[1]-v[2]-v[3],gl=Math.sqrt(gx*gx+gy*gy+gz*gz)||1;
+    vid[i+cx*(j+cy*k)]=pos.length/3;
+    const e=h*.3,dx=sdf(X+e,Y,Z),dy=sdf(X,Y+e,Z),dz=sdf(X,Y,Z+e),d0=sdf(X,Y,Z);
+    let ax=dx-d0,ay=dy-d0,az=dz-d0,al=Math.sqrt(ax*ax+ay*ay+az*az);
+    if(al<1e-7||ax*gx+ay*gy+az*gz<0){ax=gx;ay=gy;az=gz;al=gl;}
+    pos.push(X,Y,Z);nor.push(ax/al,ay/al,az/al);part.push(PART);
+    // quads around the three grid edges leaving this cell's low corner
+    const c0=i+cx*(j+cy*k),in0=v[0]<0;
+    const quad=(a,b2,c2)=>{const A=vid[c0],Bq=vid[c0-a],C=vid[c0-a-b2],Dq=vid[c0-b2];if(Bq<0||C<0||Dq<0)return;
+      if(c2)idx.push(A,Bq,C,A,C,Dq);else idx.push(A,C,Bq,A,Dq,C);};
+    if((v[1]<0)!==in0&&j>0&&k>0)quad(cx,cx*cy,in0);
+    if((v[2]<0)!==in0&&i>0&&k>0)quad(cx*cy,1,in0);
+    if((v[4]<0)!==in0&&i>0&&j>0)quad(1,cx,in0);
+  }
+  return{pos,nor,part,idx};
+}
+// data cells: one cube for every grid cell on the surface (the beak is added from its own shape)
+function fieldVoxels(f,sdf,beak){
+  const{nx,ny,nz,d,h,x0,y0,z0}=f,cx=nx-1,cy=ny-1,cz=nz-1,sxy=nx*ny,occ=new Uint8Array(cx*cy*cz);
+  const sum=q=>d[q]+d[q+1]+d[q+nx]+d[q+nx+1]+d[q+sxy]+d[q+sxy+1]+d[q+sxy+nx]+d[q+sxy+nx+1];
+  for(let k=0;k<cz;k++)for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
+    if(sum(i+nx*(j+ny*k))<0)occ[i+cx*(j+cy*k)]=1;
+    else if(beak(x0+(i+.5)*h,y0+(j+.5)*h,z0+(k+.5)*h)<h*.12)occ[i+cx*(j+cy*k)]=2;
+  }
+  const at=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<cx&&j<cy&&k<cz&&occ[i+cx*(j+cy*k)];
+  const out=[];
+  for(let k=0;k<cz;k++)for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
+    const o=occ[i+cx*(j+cy*k)];if(!o)continue;
+    if(at(i-1,j,k)&&at(i+1,j,k)&&at(i,j-1,k)&&at(i,j+1,k)&&at(i,j,k-1)&&at(i,j,k+1))continue;
+    const q=i+nx*(j+ny*k),x=x0+(i+.5)*h,y=y0+(j+.5)*h,z=z0+(k+.5)*h;
+    let gx,gy,gz,part;
+    if(o===2){const b0=beak(x,y,z);gx=beak(x+h,y,z)-b0;gy=beak(x,y+h,z)-b0;gz=beak(x,y,z+h)-b0;part=1;}
+    else{
+      gx=d[q+1]+d[q+nx+1]+d[q+sxy+1]+d[q+sxy+nx+1]-d[q]-d[q+nx]-d[q+sxy]-d[q+sxy+nx];
+      gy=d[q+nx]+d[q+nx+1]+d[q+sxy+nx]+d[q+sxy+nx+1]-d[q]-d[q+1]-d[q+sxy]-d[q+sxy+1];
+      gz=d[q+sxy]+d[q+sxy+1]+d[q+sxy+nx]+d[q+sxy+nx+1]-d[q]-d[q+1]-d[q+nx]-d[q+nx+1];
+      sdf(x,y,z);part=PART;
+    }
+    const gl=Math.sqrt(gx*gx+gy*gy+gz*gz)||1;
+    out.push({x,y,z,nx:gx/gl,ny:gy/gl,nz:gz/gl,part});
+  }
+  return out;
+}
+// pair the cells of the two poses part by part, so wings fold into wings and heads into heads
+function pairPoses(A,B){
+  const kA=[v=>v.x,v=>v.x,v=>-v.x,v=>-v.x,v=>-v.x,v=>-v.y];
+  const kB=[v=>v.x,v=>v.x,v=>-v.x,v=>Math.abs(v.z),v=>Math.abs(v.z),v=>-v.x];
+  const inst=[];
+  for(let p=0;p<6;p++){
+    const a=A.filter(v=>v.part===p).sort((u,v)=>kA[p](u)-kA[p](v));
+    const b=B.filter(v=>v.part===p).sort((u,v)=>kB[p](u)-kB[p](v));
+    const n=Math.max(a.length,b.length);if(!n)continue;
+    for(let j=0;j<n;j++){
+      const ia=a.length?Math.floor(j*a.length/n):-1,ib=b.length?Math.floor(j*b.length/n):-1;
+      const fa=ia>=0&&(j===0||Math.floor((j-1)*a.length/n)!==ia)?1:0;
+      const fb=ib>=0&&(j===0||Math.floor((j-1)*b.length/n)!==ib)?1:0;
+      inst.push({a:a[ia]||b[ib],b:b[ib]||a[ia],flag:fa+2*fb,part:p});
+    }
+  }
+  return inst;
+}
+// the beak of the smooth skin: two tapering tubes, too fine for the grid to carry
+function sweep(o,n,m,cen,rad,part){
+  const base=o.pos.length/3;
+  for(let i=0;i<=n;i++){
+    const t=i/n,c=cen(t),c1=cen(Math.max(0,t-.02)),c2=cen(Math.min(1,t+.02)),r=rad(t);
+    let tx=c2[0]-c1[0],ty=c2[1]-c1[1];const tl=Math.sqrt(tx*tx+ty*ty)||1;tx/=tl;ty/=tl;
+    for(let j=0;j<m;j++){
+      const a=j/m*6.2831853,ca=Math.cos(a),sa=Math.sin(a);
+      o.pos.push(c[0]-ty*ca*r[0],c[1]+tx*ca*r[0],sa*r[1]);
+      const nx=-ty*ca/r[0],ny=tx*ca/r[0],nz=sa/r[1],nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+      o.nor.push(nx/nl,ny/nl,nz/nl);o.part.push(part);
+    }
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=base+i*m+j,b=base+i*m+(j+1)%m;o.idx.push(a,b,a+m,b,b+m,a+m);}
+}
+function addBeak(o,ox,oy){
+  // upper half, with the small hook at the tip; then the lower half
+  sweep(o,14,14,t=>[ox+.628+.225*t,oy+.548-.052*t-.016*t*t*t*t],t=>[.004+.031*Math.pow(1-t,.9),.006+.036*Math.pow(1-t,.8)],6);
+  sweep(o,10,12,t=>[ox+.628+.185*t,oy+.516-.030*t],t=>[.003+.015*Math.pow(1-t,.8),.005+.031*Math.pow(1-t,.8)],6);
+  return o;
+}
+// where the five installed parts sit, for the numbered markers
+const ANCHOR=[[.592,.574,-.1],[.425,.33,-.11],[0,-.03,-.14],[-.74,-.175,0],[.01,-.40,-.095]];
+function buildBird(h){
+  const fA=makeField(sdPerch,[-1.14,.92,-.62,.72,.34],h),fB=makeField(sdFly,[-1.20,1.08,-.34,.44,1.52],h);
+  const inst=pairPoses(fieldVoxels(fA,sdPerch,SP.beak),fieldVoxels(fB,sdFly,SF.beak)),N=inst.length,R=rng(7);
+  const aA=new Float32Array(N*3),aB=new Float32Array(N*3),aNA=new Float32Array(N*3),aNB=new Float32Array(N*3),aR=new Float32Array(N*4),aK=new Float32Array(N*2);
+  inst.forEach((v,i)=>{
+    const a=v.a,b=v.b;
+    aA.set([a.x,a.y,a.z],i*3);aB.set([b.x,b.y,b.z],i*3);aNA.set([a.nx,a.ny,a.nz],i*3);aNB.set([b.nx,b.ny,b.nz],i*3);
+    let tone=.5+(R()-.5)*.7;
+    if(v.part===3||v.part===4){const u=a.x+.45*a.y;if((u>-.47&&u<-.39)||(u>-.29&&u<-.21))tone-=.34;}   // wing bars
+    if(v.part===1&&a.y>.24&&a.y<.40&&a.x<.52)tone+=.3;                                                  // neck sheen
+    if(v.part===2&&a.x<-.93)tone-=.3;                                                                    // tail band
+    aR.set([R(),R(),sat(tone),R()],i*4);aK.set([v.part,v.flag],i*2);
+  });
+  return{N,aA,aB,aNA,aNB,aR,aK,meshA:addBeak(fieldMesh(fA,sdPerch),0,0),meshB:addBeak(fieldMesh(fB,sdFly),.145,-.45),org:[fA.x0,fA.y0,fA.z0]};
+}
+
+/* ---------- shaders ---------- */
+// The bird exists three ways at once and the scroll decides which you see where:
+//   feathered skin (the opening) | data cells (cubes) | x-ray skin (ink on paper, or glowing on night)
+const HASH=`
+float h1(vec2 p){vec3 r=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);}
+float h3(vec3 p){vec3 r=fract(p*vec3(.1031,.1030,.0973));r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);}
+`;
+const CELLS_VS=HASH+`
+attribute vec3 aA;attribute vec3 aB;attribute vec3 aNA;attribute vec3 aNB;attribute vec4 aR;attribute vec2 aK;
+uniform float uT,uPh,uMorph,uData,uVis,uS,uFlap,uScan,uScanAmt,uW1,uW2,uRad,uPale;
+uniform vec3 uEyeP,uOrg;
+varying vec3 vC;varying vec3 vP;varying vec3 vN;varying vec2 vL;
+void main(){
+  float part=aK.x,flag=aK.y;
+  float isWing=step(2.5,part)*step(part,4.5);
+  float m=smoothstep(aR.x*.4,aR.x*.4+.6,uMorph);
+  vec3 pB=aB;
+  float sgn=pB.z<0.?-1.:1.;
+  float span=max(abs(pB.z)-.16,0.);
+  float ang=(sin(uPh)*.62+.1)*uFlap*smoothstep(0.,.25,span)*(.4+.6*span)*isWing;
+  float cs=cos(ang),sn=sin(ang),y0=pB.y-.08;
+  pB=vec3(pB.x,.08+y0*cs+span*sn,sgn*(min(abs(pB.z),.16)+span*cs-y0*sn));
+  vec3 p=mix(aA,pB,m);
+  p+=(aR.yzw-.5)*sin(m*3.14159)*vec3(1.1,.8,1.1);
+  vec3 sN=normalize(mix(aNA,aNB,m)+1e-5);
+  float show=mix(mod(flag,2.),step(1.5,flag),m);
+  float ap=smoothstep(aR.y*.75,aR.y*.75+.25,uVis);
+  vec4 cc=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  float nx=cc.x/cc.w,rd=length(p-vec3(0.,.04,0.));
+  float xr=max(step(uW2,nx)*step(nx,uW1),step(rd,uRad));
+  float e1=(nx-uW1)/.035,e3=(rd-uRad)/.07;
+  float edge=exp(-e1*e1)+exp(-e3*e3)*step(.02,uRad);
+  // the data spreads outward from the eye, one cell at a time
+  vec3 q=floor((aA-uOrg)/uS);
+  float dfront=uData*1.22-(distance(aA,uEyeP)*.5+(h3(q)-.5)*.1+.07);
+  float dv=smoothstep(0.,.045,dfront);
+  float front=exp(-dfront*dfront/.002)*step(.002,uData)*step(uData,.998);
+  vec3 fN=normalize(normalMatrix*normal),sV=normalize(normalMatrix*sN),L=normalize(vec3(-.4,.75,.55));
+  float lf=max(dot(fN,L),0.),ls=clamp(dot(sV,L)*.5+.5,0.,1.);
+  float tone=ls*.72+lf*.22+(aR.z-.5)*.5;
+  vec3 dat=mix(vec3(.02,.07,.42),vec3(.10,.27,1.),smoothstep(.12,.52,tone));
+  dat=mix(dat,vec3(.42,.62,1.),smoothstep(.6,.96,tone));
+  dat*=.8+.32*lf;
+  dat=mix(dat,mix(vec3(.5,.64,.95),vec3(.97,.985,1.),clamp(tone+.3,0.,1.)),uPale);
+  float bx=(p.x-uScan)/.05;
+  vC=dat+vec3(.9,.95,1.)*(front+edge*.8)+vec3(.7,.82,1.)*exp(-bx*bx)*uScanAmt;
+  vL=vec2(step(.92,fract(aR.w*7.31+floor(uT*2.2+aR.x*9.)*.618)),floor(fract(aR.w*13.7+floor(uT*.6+aR.x*4.)*.37)*15.99));
+  float sc=.86*dv*(1.-xr)*show*ap*uS;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p+position*sc,1.);
+  vP=position;vN=normal;
+}`;
+const CELLS_FS=`
+varying vec3 vC;varying vec3 vP;varying vec3 vN;varying vec2 vL;
+uniform sampler2D uGly;
+void main(){
+  vec3 a=abs(vP)*2.,w=1.-abs(vN);
+  float e=max(a.x*w.x,max(a.y*w.y,a.z*w.z));
+  vec3 c=vC*(1.-.42*smoothstep(.7,1.,e));
+  vec2 fuv=vP.xy*abs(vN.z)+vP.zy*abs(vN.x)+vP.xz*abs(vN.y)+.5;
+  fuv.x=mix(fuv.x,1.-fuv.x,step(vN.z,-.5)+step(.5,vN.x));   // so the characters read the right way round from outside
+  float g=texture2D(uGly,(vec2(mod(vL.y,8.),floor(vL.y/8.))+clamp(fuv,.03,.97))/vec2(8.,2.)).r;
+  c=mix(c,c*1.5+vec3(.04,.08,.2),g*.8);
+  c=mix(c,vec3(.95,.97,1.),max(g,.35)*vL.x);
+  gl_FragColor=vec4(c,1.);
+}`;
+// smooth skin: one vertex stage for both looks (the flying skin also beats its wings)
+const SKIN_VS=`
+attribute float aP;
+uniform float uPh,uFlap;
+varying vec3 vPos;varying vec3 vNo;varying vec3 vNf;varying vec3 vV;varying float vPart;
+void main(){
+  vec3 p=position,n=normal;
+#ifdef FLY
+  float isWing=step(2.5,aP)*step(aP,4.5);
+  float sgn=p.z<0.?-1.:1.,span=max(abs(p.z)-.16,0.);
+  float ang=(sin(uPh)*.62+.1)*uFlap*smoothstep(0.,.25,span)*(.4+.6*span)*isWing;
+  float cs=cos(ang),sn=sin(ang),y0=p.y-.08,nz=sgn*n.z;
+  p=vec3(p.x,.08+y0*cs+span*sn,sgn*(min(abs(p.z),.16)+span*cs-y0*sn));
+  n=vec3(n.x,n.y*cs+nz*sn,sgn*(nz*cs-n.y*sn));
+#endif
+  vec4 mv=modelViewMatrix*vec4(p,1.);
+  vPos=position;vNo=normal;vNf=n;vV=-mv.xyz;vPart=aP;gl_Position=projectionMatrix*mv;
+}`;
+// how the feathers lie
+const FEATHER=HASH+`
+uniform mat3 normalMatrix;
+varying vec3 vPos;varying vec3 vNo;varying vec3 vNf;varying vec3 vV;varying float vPart;
+#ifdef FLY
+// in flight: rays round the body, rows along the wing feathers. x along a stroke, y its random, z the stroke itself
+vec3 strokes(vec3 p,vec3 n){
+  float w=smoothstep(.16,.3,abs(p.z));
+  vec3 F=normalize(mix(vec3(-1.,0.,0.),vec3(-.35,0.,p.z<0.?-1.:1.),w));
+  vec3 B1=normalize(vec3(-F.y,F.x,1e-4)),B2=cross(F,B1);
+  vec2 c=vec2(dot(p,B1),dot(p,B2))/.027,ci=floor(c),e=abs(fract(c)-.5)*2.;
+  float u=dot(p,F)/.5+h1(ci)*7.;
+  float wing=max(smoothstep(.6,1.,e.x)*abs(dot(n,B2)),smoothstep(.6,1.,e.y)*abs(dot(n,B1)));
+  float l=atan(p.y-.01,p.z)*10.186,ub=p.x/.3+h1(vec2(floor(l),5.))*7.;
+  return vec3(mix(fract(ub),fract(u),w),mix(h1(vec2(floor(l),floor(ub))),h1(ci+floor(u)*.37),w),mix(smoothstep(.55,1.,abs(fract(l)-.5)*2.),wing,w));
+}
+#else
+// standing: feather coordinates wrap round the hood and round the body.
+// x runs along the flow in feather lengths (short on the crown, long at the tail), y round the bird in feather widths
+vec2 featherUV(vec3 p,out vec3 d){
+  if(p.y+(p.x-.3)*.5>.2){
+    d=vec3(-.772,-.636,0.);vec3 q=p-vec3(.68,.56,0.);float s=dot(q,d);vec3 r=q-d*s;
+    return vec2(28.4*(1.-exp(-1.6*max(s,-.2))),atan(r.z,dot(r,vec3(.636,-.772,0.)))*5.7296);
+  }
+  d=vec3(-.936,-.352,0.);vec3 q=p-vec3(.45,.165,0.);float s=dot(q,d);vec3 r=q-d*s;
+  return vec2(14.9*(1.-exp(-1.34*max(s,-.3))),atan(r.z,dot(r,vec3(.352,-.936,0.)))*7.0028);
+}
+// overlapping feathers on two interleaved grids; the one further upstream lies on top.
+// x: along the feather, y: across it (-.5...5), z: distance to its tip edge, w: shadow of the feather in front
+vec4 scales(vec2 uv,out vec2 id){
+  float ta=fract(uv.x),tb=fract(uv.x+.5),va=fract(uv.y+.5)-.5,vb=fract(uv.y)-.5;
+  float ea=1.-2.*va*va-ta,eb=1.-2.*vb*vb-tb;
+  bool A=ea>0.&&(ta>tb||eb<=0.);
+  id=A?vec2(floor(uv.x),floor(uv.y+.5)):vec2(floor(uv.x+.5)+.5,floor(uv.y)+.5);
+  float eo=A?eb:ea,up=A?step(ta,tb):step(tb,ta);
+  return vec4(A?ta:tb,A?va:vb,A?ea:eb,up*step(eo,0.)*exp(eo*9.));
+}
+#endif
+`;
+const REAL_FS=FEATHER+`
+uniform float uData,uS,uW1,uW2,uScan,uScanAmt,uVis;uniform vec3 uEyeP,uOrg;uniform vec2 uRes;
+void main(){
+  float ndc=gl_FragCoord.x/uRes.x*2.-1.;
+  if(ndc>uW2&&ndc<uW1)discard;
+  vec3 q=floor((vPos-uOrg)/uS);
+  float dfront=uData*1.22-(distance((q+.5)*uS+uOrg,uEyeP)*.5+(h3(q)-.5)*.1+.07);
+  if(dfront>0.||h3(q+7.3)>uVis*1.02)discard;
+  vec3 No=normalize(vNo),V=normalize(vV),Ns=normalize(normalMatrix*No);
+  float nvs=max(dot(Ns,V),0.);
+  float beak=step(5.5,vPart),legs=smoothstep(-.27,-.31,vPos.y),bare=max(beak,legs);
+  vec3 d;vec2 uv=featherUV(vPos,d),id;vec4 sc=scales(uv,id);
+  float fw=fwidth(uv.y),rnd=h1(id),rnd2=h1(id+19.7);
+  // feather tips break the outline
+  if(bare<.5&&nvs<.06+.24*rnd*rnd)discard;
+  vec3 F=normalize(d-No*dot(d,No)+1e-4),Tl=cross(No,F);
+  float fine=1.-smoothstep(.05,.14,fw);
+  float tipE=smoothstep(.16,0.,sc.z),shaft=(1.-smoothstep(0.,.06,abs(sc.y)))*fine,barb=(.5+.5*sin(sc.y*26.+rnd*6.))*fine;
+  // each feather is a small curved facet, lifted at the tip
+  vec3 Nb=normalize(No+(F*(sc.x-.62)*.5+Tl*sc.y*.7+(vec3(rnd,rnd2,fract(rnd*7.3))-.5)*.14)*(1.-bare));
+  vec3 N=normalize(normalMatrix*Nb);
+  float nv=max(dot(N,V),0.);
+  // slate body with two dark wing bars, darker hood, the green and violet sheen on the neck, pale cere, coral legs
+  float hs=vPos.y+(vPos.x-.3)*.5,hood=smoothstep(.14,.3,hs);
+  vec3 alb=mix(vec3(.42,.46,.54),vec3(.23,.27,.35),hood)*(.80+.40*rnd);
+  float bar=vPos.x+.45*vPos.y,bars=(smoothstep(-.49,-.47,bar)-smoothstep(-.39,-.37,bar)+smoothstep(-.31,-.29,bar)-smoothstep(-.21,-.19,bar))*step(.12,abs(vPos.z));
+  alb*=1.-.6*bars;
+  float nk=hood*smoothstep(.12,.24,vPos.y)*(1.-smoothstep(.41,.5,vPos.y));
+  vec3 iri=mix(vec3(.08,.52,.36),vec3(.52,.22,.68),clamp(smoothstep(.40,.24,vPos.y)+.45*sin(nv*6.+rnd*1.6),0.,1.));
+  alb=mix(alb,iri*(.6+.8*nv),nk*.85);
+  float cere=1.-smoothstep(.03,.052,length((vPos-vec3(.688,.578,0.))*vec3(1.,1.25,1.)));
+  alb=mix(alb,vec3(.74,.74,.70),cere*(1.-beak));
+  alb=mix(alb,vec3(.09,.09,.11),beak);
+  alb=mix(alb,vec3(.62,.25,.22),legs);
+  vec3 Lk=normalize(vec3(-.25,.85,-.46)),Lf=normalize(vec3(-.6,-.15,.78));
+  float top=max(dot(N,Lk),0.),fill=max(dot(N,Lf)*.5+.5,0.);
+  float occ=mix(1.,(1.-.62*sc.w)*(.74+.2*barb+.22*shaft),1.-bare);
+  float rim=pow(1.-nvs,3.)*smoothstep(-.3,.5,dot(Ns,Lk));
+  float spec=pow(max(dot(reflect(-Lk,N),V),0.),34.)*beak;
+  vec3 col=alb*occ*(vec3(.030,.040,.066)+vec3(1.,.95,.86)*top*1.5+vec3(.40,.54,.90)*fill*fill*.44)
+          +vec3(.90,.94,1.)*(rim*(1.+1.3*tipE*(1.-bare))*(1.-.5*sc.w*(1.-bare))*(1.-.55*beak)+spec*.9);
+  float fe=dfront/.02,bx=(vPos.x-uScan)/.05;
+  col+=vec3(.55,.72,1.)*exp(-fe*fe)*.7*step(.002,uData)+vec3(.5,.62,.8)*exp(-bx*bx)*uScanAmt*.4;
+  gl_FragColor=vec4(col,1.);
+}`;
+const XRAY_FS=FEATHER+`
+uniform float uW1,uW2,uW3,uRad,uGlow,uActive;uniform vec3 uInk;uniform vec2 uRes;
+void main(){
+  vec3 No=normalize(vNo),N=normalize(normalMatrix*normalize(vNf)),V=normalize(vV);
+  float f=1.-abs(dot(N,V));
+  float inner=step(9.5,vPart),dev=step(19.5,vPart),hot=dev*step(abs(vPart-20.-uActive),.5);
+#ifdef FLY
+  float rd=length(vPos-vec3(0.,.04,0.));
+  if(rd>uRad)discard;
+  float eg=(rd-uRad)/.07,edge=exp(-eg*eg)*step(.02,uRad)*step(uRad,3.),glow=uGlow;
+  float hd=exp(-vPos.z*vPos.z/.11),fill=.04+.8*hd,bare=max(step(5.5,vPart),step(4.5,vPart)*step(vPart,5.5)),skin=1.-bare;
+  vec3 st=strokes(vPos,No);
+  float hair=st.z*step(.1,st.x)*skin,tip=0.,rnd=st.y;
+#else
+  float ndc=gl_FragCoord.x/uRes.x*2.-1.;
+  if(ndc<=uW2||ndc>=uW1)discard;
+  float e1=(ndc-uW1)/.02,e2=(ndc-uW3)/.02,edge=exp(-e1*e1)+exp(-e2*e2),glow=max(uGlow,step(uW3,ndc));
+  float hd=smoothstep(.37,.47,vPos.y),fill=.26+.5*hd,bare=max(step(5.5,vPart),smoothstep(-.27,-.31,vPos.y))*(1.-inner),skin=(1.-bare)*(1.-inner);
+  // three pen lines to a feather, broken where one feather ends and the next begins; a short arc at each tip
+  vec3 d;vec2 uv=featherUV(vPos,d),id;vec4 sc=scales(uv,id);
+  float l=uv.y*3.,fw=fwidth(l),fv=abs(fract(l+.5)-.5)*2.,rnd=h1(id);
+  float hair=smoothstep(.6-fw,.92,fv)*step(.16,fract(uv.x*.5+h1(vec2(floor(l+.5),3.))))*(1.-smoothstep(.3,.75,fw))*skin;
+  float tip=smoothstep(.09,0.,sc.z)*(1.-smoothstep(.1,.3,fw))*skin;
+#endif
+  float a=.03+.44*pow(f,1.7)+hair*(.24+.30*f)*(.55+.9*rnd)+tip*.07+hd*(.30+.12*rnd)*skin;
+  a=mix(a,.13+.52*pow(f,1.3),bare);
+  a=mix(a,.22+.56*pow(f,1.1),inner);
+  a=mix(a,.32+.5*f,dev);
+  vec3 ink=mix(uInk,uInk*.55,inner);
+  ink=mix(ink,vec3(1.,.34,.12),hot);a=mix(a,.3+.55*pow(f,1.2),hot);
+  a=min(a+edge*.5,1.);
+  // the negative: hot core, blue fringe
+  vec3 glo=vec3(.08,.26,1.)*(.10+1.2*pow(f,1.3)+hair*1.1+tip*.5)+vec3(.82,.90,1.)*(pow(1.-f,2.5)*fill+inner*.32+hair*.4+edge*.6);
+  glo=mix(glo,vec3(1.,.5,.25)*1.25,hot);
+  gl_FragColor=vec4(mix(ink*a,glo,glow),a*(1.-glow));
+}`;
+// The wall: one box per camera. The same boxes later lie down and grow into the city.
+const WALL_VS=`
+attribute vec4 aG;attribute vec4 aH;
+uniform float uBuild,uTex,uCity,uCover,uLive0,uPull,uDim;
+uniform vec2 uFog,uFogR,uBird;
+varying vec3 vC;varying vec2 vUv;varying vec4 vS;varying vec3 vE;varying vec3 vLp;
+void main(){
+  float seed=aG.z,sel=aH.w;
+  float ap=smoothstep(aH.y,aH.y+.1,uBuild*1.12);
+  vec3 dim=mix(vec3(1.72,1.48,1.6),vec3(1.6,1.6,aH.x),uCity);
+  vec3 lp=position*dim;lp.z+=dim.z*.5;lp*=ap;
+  lp.z+=sel*uPull*(1.-uCity);
+  vec3 wp=vec3(aG.x*2.,aG.y*2.-.74*(1.-uCity),0.)+lp;
+  vec4 mv=modelViewMatrix*vec4(wp,1.);
+  gl_Position=projectionMatrix*mv;
+  vec3 wn=normalize(mat3(modelMatrix)*normal);
+  float l=.55+.45*clamp(dot(wn,normalize(vec3(-.45,.8,.4)))*.5+.5,0.,1.);
+  float tw=smoothstep(aH.y,aH.y+.06,uTex*1.16);
+  float tf=(uTex*1.16-aH.y-.03)/.03;
+  float tfront=exp(-tf*tf)*step(.002,uTex)*step(uTex,.998);
+  float cov=smoothstep(aH.z-.012,aH.z+.012,uCover);
+  float cf=(uCover-aH.z)/.022;
+  float cfront=exp(-cf*cf)*step(.002,uCover)*step(uCover,1.04);
+  float live=max(max(aG.w,cov),sel*uLive0);
+  vec3 house=mix(mix(vec3(.80,.81,.79),vec3(.87,.84,.77),tw),vec3(.955,.95,.935),uCity);
+  house=mix(house,vec3(.07,.2,.86),cov*uCity);
+  vec3 c=house*l;
+  c=mix(c,vec3(1.),max(cfront*uCity,tfront*(1.-uCity))*.85);
+  vC=c*uDim;vUv=position.xy+.5;
+  vS=vec4(step(.5,normal.z),seed,live,tw);
+  vE=vec3(sel*(1.-uCity),max(smoothstep(uFog.x,uFog.y,-mv.z),smoothstep(uFogR.x,uFogR.y,length(wp.xy-uBird))),cov);
+  vLp=position;
+}`;
+const WALL_FS=`
+varying vec3 vC;varying vec2 vUv;varying vec4 vS;varying vec3 vE;varying vec3 vLp;
+uniform sampler2D uAtlas;uniform float uT,uCity,uDim,uW1,uW2,uSil;uniform vec2 uRes;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+  float ndc=gl_FragCoord.x/uRes.x*2.-1.;
+  if(ndc>uW2&&ndc<uW1)discard;
+  // CRT face: bezel, chin, screen. In the city the same face is the roof.
+  float mx=mix(.085,0.,uCity),my=mix(.09,0.,uCity),chin=mix(.12,0.,uCity);
+  vec2 s=vec2((vUv.x-mx)/(1.-2.*mx),(vUv.y-my-chin)/(1.-2.*my-chin));
+  float inS=step(0.,s.x)*step(s.x,1.)*step(0.,s.y)*step(s.y,1.)*vS.x;
+  float n=hash(floor(s*vec2(44.,32.))+floor(uT*13.)*vec2(7.,13.)+vS.y*91.);
+  vec3 st=vec3(.2+.62*n);
+  float box=step(.08,s.x)*step(s.x,.92)*step(.27,s.y)*step(s.y,.75);
+  float lab=texture2D(uAtlas,vec2(clamp((s.x-.12)/.76,0.,1.)*.5,clamp((s.y-.33)/.36,0.,1.))).r*box;
+  st=mix(st,vec3(.05),box*.8);st=mix(st,vec3(.97),lab);
+  vec3 lv=mix(vec3(.05,.15,.7),vec3(.13,.32,1.),clamp(s.y,0.,1.));
+  float fxc=fract(s.x*10.);
+  float hgt=hash(vec2(floor(s.x*10.),vS.y*37.+floor(uT*1.3+vS.y*5.)));
+  float bar=step(.14,fxc)*step(fxc,.84)*step(.1,s.y)*step(s.y,.14+.5*hgt);
+  lv=mix(lv,vec3(.7,.84,1.),bar);
+  float lb=step(.07,s.x)*step(s.x,.5)*step(.76,s.y)*step(s.y,.93);
+  float lab2=texture2D(uAtlas,vec2(.5+clamp((s.x-.07)/.43,0.,1.)*.5,clamp((s.y-.76)/.17,0.,1.))).r*lb;
+  lv=mix(lv,vec3(1.),lab2);
+  vec3 scr=mix(st,lv,vS.z)*(.92+.08*sin(s.y*90.))*(.4+.6*uDim);
+  vec3 face=mix(vC*.6,scr,vS.w);
+  vec2 a=abs(vUv-.5)*2.;
+  vec3 roof=mix(vC,mix(vec3(.16,.36,1.)*uDim,vec3(1.),(1.-step(.2,max(a.x,a.y)))*(1.-uSil)),vE.z);
+  vec3 c=mix(vC,mix(mix(vC,face,inS),roof,uCity),vS.x);
+  vec3 a3=abs(vLp)*2.;
+  float eg=step(1.5,step(.9,a3.x)+step(.9,a3.y)+step(.9,a3.z));
+  c=mix(c,vec3(1.,.42,.1),vE.x*eg);
+  // haze: fade to transparent so the page behind shows through; at the end the city stays on as a dark skyline
+  float k=1.-vE.y;
+  gl_FragColor=vec4(c*k,k+vE.y*.34*uSil);
+}`;
+const PLANE_VS=`
+uniform vec2 uFog,uFogR,uBird,uOff;varying float vFog;varying vec2 vXY;
+void main(){
+  vec4 mv=modelViewMatrix*vec4(position,1.);vXY=position.xy+uOff;
+  vFog=max(smoothstep(uFog.x,uFog.y,-mv.z),smoothstep(uFogR.x,uFogR.y,length(vXY-uBird)));
+  gl_Position=projectionMatrix*mv;
+}`;
+const PLANE_FS=`
+varying float vFog;varying vec2 vXY;
+uniform float uBuild,uTex,uCity,uDim,uW1,uW2,uMaxD,uSil;uniform vec2 uRes;
+void main(){
+  float ndc=gl_FragCoord.x/uRes.x*2.-1.;
+  if(ndc>uW2&&ndc<uW1)discard;
+  float o=length(vXY*.5)/uMaxD*.9;
+  if(o>uBuild*1.12)discard;
+  float tw=smoothstep(o,o+.06,uTex*1.16);
+  vec3 c=mix(mix(vec3(.60,.61,.59),vec3(1.,.985,.95),tw),vec3(.80,.795,.775),uCity)*uDim;
+  float k=1.-vFog;
+  gl_FragColor=vec4(c*k,k+vFog*.34*uSil);
+}`;
+
+/* ---------- what the x-ray finds: a few bones, and five parts that are not bird ---------- */
+function anatomy(T){
+  const pos=[],nor=[],prt=[],idx=[];
+  const M=new T.Matrix4(),Q0=new T.Quaternion(),Q=new T.Quaternion(),S=new T.Vector3(),V=new T.Vector3(),Yv=new T.Vector3(0,1,0),Zv=new T.Vector3(0,0,1),Dv=new T.Vector3();
+  const put=(g,part,x,y,z,quat,sx,sy,sz)=>{
+    M.compose(V.set(x,y,z),quat||Q0,S.set(sx||1,sy||1,sz||1));g.applyMatrix4(M);
+    const p=g.attributes.position.array,n=g.attributes.normal.array,ix=g.index.array,base=pos.length/3;
+    for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i]);}
+    for(let i=0;i<p.length/3;i++)prt.push(part);
+    for(let i=0;i<ix.length;i++)idx.push(base+ix[i]);
+    g.dispose();
+  };
+  const rod=(a,b,r0,r1,part,seg)=>{
+    Dv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=Dv.length();
+    put(new T.CylinderGeometry(r1,r0,L,seg||7,1),part,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,Q.setFromUnitVectors(Yv,Dv.normalize()));
+  };
+  const ball=(c,r,part,sx,sy,sz)=>put(new T.SphereGeometry(r,10,7),part,c[0],c[1],c[2],null,sx,sy,sz);
+  const hoop=(c,R,r,ax,part)=>put(new T.TorusGeometry(R,r,5,22),part,c[0],c[1],c[2],Q.setFromUnitVectors(Zv,Dv.set(ax[0],ax[1],ax[2]).normalize()));
+  const slab=(c,sx,sy,sz,rz,part)=>put(new T.BoxGeometry(sx,sy,sz),part,c[0],c[1],c[2],Q.setFromAxisAngle(Zv,rz||0));
+  const wire=(pts,r,part)=>put(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2]))),pts.length*6,r,5,false),part,0,0,0);
+  const B=10,W=11;
+  // skull, jaw, the chain of vertebrae down the back of the neck
+  ball([.548,.538,0],1,B,.104,.092,.084);
+  rod([.63,.55,0],[.838,.484,0],.02,.004,B);
+  rod([.60,.50,0],[.80,.486,0],.011,.003,B);
+  const neck=new T.CatmullRomCurve3([[.462,.452],[.385,.352],[.30,.262],[.21,.222],[.13,.214]].map(p=>new T.Vector3(p[0],p[1],0)));
+  for(let i=0;i<11;i++){
+    const u=i/10,p=neck.getPoint(u),tg=neck.getTangent(u),r=.016+.008*u;
+    put(new T.SphereGeometry(r,9,6),B,p.x,p.y,0,Q.setFromUnitVectors(Yv,tg),1,.55,1);
+    rod([p.x,p.y,0],[p.x+tg.y*r*2.5,p.y-tg.x*r*2.5,0],r*.4,r*.2,B,5);
+  }
+  for(let i=0;i<8;i++){const u=i/7,x=lerp(.06,-.40,u),y=lerp(.198,.02,u);ball([x,y,0],.017,B);rod([x,y,0],[x-.012,y+.034,0],.006,.003,B,5);}
+  ball([-.47,-.02,0],.02,B,1.5,.8,1);
+  // ribs, keel, tail quills
+  for(let i=0;i<6;i++){const k=.19-.08*i;hoop([-.02+.936*k,.352*k,0],.156-.009*i,.006,[.936,.352,0],B);}
+  slab([.15,-.125,0],.36,.085,.012,.36,B);
+  for(let i=-2;i<=2;i++)rod([-.50,-.065,i*.008],[-1.0,-.283,i*.02],.005,.003,B,5);
+  for(const s of [-1,1]){
+    hoop([.592,.572,s*.068],.04,.006,[0,0,1],B);
+    ball([.60,.50,s*.05],.012,B);
+    // folded wing, leg, toes
+    rod([.17,.12,s*.185],[-.13,.03,s*.205],.013,.011,B,6);
+    rod([-.13,.03,s*.205],[.13,.03,s*.215],.010,.009,B,6);
+    rod([.13,.03,s*.215],[-.34,-.05,s*.195],.008,.004,B,6);
+    rod([-.10,-.10,s*.08],[-.015,-.21,s*.088],.013,.011,B,6);
+    rod([-.015,-.21,s*.088],[-.012,-.295,s*.09],.011,.009,B,6);
+    rod([-.012,-.295,s*.09],[.03,-.505,s*.095],.009,.008,B,6);
+    for(const tp of [[.18,.095],[.155,.165],[.155,.03],[-.06,.095]])rod([.03,-.512,s*.095],[tp[0],-.526,s*tp[1]],.006,.004,B,5);
+    wire([[-.03,-.09,s*.04],[-.05,-.16,s*.075],[-.02,-.24,s*.088],[-.012,-.31,s*.09]],.0045,W);
+  }
+  wire([[.545,.555,0],[.49,.47,.03],[.42,.33,.05],[.30,.17,.04],[.13,.03,0]],.0055,W);
+  wire([[-.12,-.075,0],[-.26,-.08,0],[-.37,-.05,0]],.0055,W);
+  // 21 optic: one barrel through the skull, a lens on each side
+  rod([.592,.574,-.085],[.592,.574,.085],.03,.03,21,12);
+  for(const s of [-1,1]){ball([.592,.574,s*.082],.034,21,1,1,.55);hoop([.592,.574,s*.1],.03,.0055,[0,0,1],21);}
+  // 22 acoustic: six capsules on a collar round the neck
+  {const c=[.425,.33],ax=[.535,.845],u=[-.845,.535],R=.118;
+    hoop([c[0],c[1],0],R,.0045,[ax[0],ax[1],0],22);
+    for(let k=0;k<6;k++){const th=(k+.5)/6*6.2831853,x=c[0]+u[0]*Math.cos(th)*R,y=c[1]+u[1]*Math.cos(th)*R,z=Math.sin(th)*R;
+      rod([x-ax[0]*.028,y-ax[1]*.028,z],[x+ax[0]*.028,y+ax[1]*.028,z],.014,.014,22,7);}}
+  // 23 core: three cells and a board
+  {const A=[.936,.352],N=[-.352,.936],c=[0,-.03];
+    for(const z of [-.074,0,.074])rod([c[0]-A[0]*.125,c[1]-A[1]*.125,z],[c[0]+A[0]*.125,c[1]+A[1]*.125,z],.035,.035,23,10);
+    slab([c[0]+N[0]*.052,c[1]+N[1]*.052,0],.27,.012,.2,.36,23);
+    for(const o of [-.08,0,.08])slab([c[0]+A[0]*o+N[0]*.064,c[1]+A[1]*o+N[1]*.064,.03],.04,.012,.05,.36,23);}
+  // 24 uplink: an aerial laid along the tail
+  slab([-.40,-.035,0],.09,.05,.08,.39,24);
+  rod([-.44,-.05,0],[-.985,-.277,0],.008,.004,24,6);
+  for(let k=0;k<5;k++){const u=.22+.17*k,x=lerp(-.44,-.985,u),y=lerp(-.05,-.277,u),hw=lerp(.07,.03,u);rod([x,y,-hw],[x,y,hw],.004,.004,24,5);}
+  // 25 power: charging coils round both legs, contact pads under the feet
+  for(const s of [-1,1]){
+    for(let k=0;k<4;k++){const u=.16+.2*k;hoop([lerp(-.012,.03,u),lerp(-.295,-.505,u),s*lerp(.09,.095,u)],.034,.0065,[.2,-.98,0],25);}
+    put(new T.CylinderGeometry(.06,.06,.008,12),25,.055,-.541,s*.095);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+  g.setAttribute('aP',new T.Float32BufferAttribute(prt,1));g.setIndex(idx);
+  return g;
+}
+
+/* ---------- three.js stage ---------- */
+let G=null,tBoot=0;
+function initGL(){
+  if(!window.THREE)throw new Error('three.js did not load');
+  const T=THREE,canvas=$('#gl');
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setClearColor(0x000000,0);
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,vw/vh,.1,600);
+  const ia=(arr,n)=>new T.InstancedBufferAttribute(arr,n);
+  const boxG=new T.BoxGeometry(1,1,1);
+  const glyphs=(w,h,draw)=>{
+    const c=D.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+    x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle='#fff';
+    draw((word,ox,oy,px)=>{for(let i=0;i<word.length;i++){const g=GLY[word[i]]||GLY[' '];for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(g.charCodeAt(r*5+k)===35)x.fillRect(ox+(i*6+k)*px,oy+r*px,px,px);}});
+    return new T.CanvasTexture(c);
+  };
+
+  // the bird: data cells, feathered skin, x-ray skin with its insides, and the x-ray skin in flight
+  const pitch=Math.min(vw,vh)<560?.026:.021;
+  const data=buildBird(pitch);
+  const geo=new T.InstancedBufferGeometry();
+  geo.setIndex(boxG.index);geo.setAttribute('position',boxG.attributes.position);geo.setAttribute('normal',boxG.attributes.normal);
+  [['aA',3],['aB',3],['aNA',3],['aNB',3],['aR',4],['aK',2]].forEach(a=>geo.setAttribute(a[0],ia(data[a[0]],a[1])));
+  geo.instanceCount=data.N;
+  const gly=glyphs(128,32,w=>{'0123456789ACEFKX'.split('').forEach((ch,i)=>w(ch,(i%8)*16+3,((i/8)|0)*16+1,2));});
+  gly.magFilter=T.NearestFilter;
+  const res=new T.Vector2(1,1);
+  const U={uT:{value:0},uPh:{value:0},uMorph:{value:0},uData:{value:0},uVis:{value:1},uS:{value:pitch},uFlap:{value:0},uActive:{value:0},
+    uScan:{value:-9},uScanAmt:{value:0},uW1:{value:-9},uW2:{value:-1.3},uW3:{value:9},uRad:{value:0},uGlow:{value:0},uPale:{value:0},
+    uEyeP:{value:new T.Vector3(.592,.574,-.1)},uOrg:{value:new T.Vector3(data.org[0],data.org[1],data.org[2])},uInk:{value:new T.Color(.10,.15,.62)},uGly:{value:gly},uRes:{value:res}};
+  const skinGeo=m=>{const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(m.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(m.nor,3));
+    g.setAttribute('aP',new T.Float32BufferAttribute(m.part,1));g.setIndex(m.idx);return g;};
+  const xmat=defs=>new T.ShaderMaterial({uniforms:U,vertexShader:SKIN_VS,fragmentShader:XRAY_FS,defines:defs,extensions:{derivatives:true},transparent:true,depthWrite:false,side:T.DoubleSide,premultipliedAlpha:true});
+  const gA=skinGeo(data.meshA),matA=xmat({});
+  const cells=new T.Mesh(geo,new T.ShaderMaterial({uniforms:U,vertexShader:CELLS_VS,fragmentShader:CELLS_FS}));
+  const real=new T.Mesh(gA,new T.ShaderMaterial({uniforms:U,vertexShader:SKIN_VS,fragmentShader:REAL_FS,extensions:{derivatives:true}}));
+  const xrayA=new T.Mesh(gA,matA),inner=new T.Mesh(anatomy(T),matA),xrayB=new T.Mesh(skinGeo(data.meshB),xmat({FLY:1}));
+  xrayA.renderOrder=1;inner.renderOrder=2;xrayB.renderOrder=1;
+  const bird=new T.Group();
+  [cells,real,xrayA,inner,xrayB].forEach(m=>{m.frustumCulled=false;bird.add(m);});
+  scene.add(bird);
+  // eye glare
+  const ec=D.createElement('canvas');ec.width=ec.height=128;const ex=ec.getContext('2d'),gr=ex.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.2,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(236,243,255,.86)');gr.addColorStop(.46,'rgba(170,200,255,.34)');gr.addColorStop(.7,'rgba(120,165,255,.1)');gr.addColorStop(1,'rgba(120,165,255,0)');
+  ex.fillStyle=gr;ex.fillRect(0,0,128,128);
+  const eyeTex=new T.CanvasTexture(ec);
+  const eyes=[0,1].map(()=>new T.Sprite(new T.SpriteMaterial({map:eyeTex,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true})));
+  eyes.forEach(e=>{e.material.color.setScalar(1.8);e.renderOrder=5;bird.add(e);});
+  const halo=new T.Sprite(new T.SpriteMaterial({map:eyeTex,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true,color:0x5f8dff}));
+  halo.position.set(.1,.05,0);halo.scale.set(2.3,2.3,1);halo.renderOrder=0;halo.visible=false;bird.add(halo);
+
+  // the wall of cameras / the city. Grid coordinates are relative to the one the bird stands on.
+  const GX=64,GY=56,C0=32,R0=24,n=GX*GY,aG=new Float32Array(n*4),aH=new Float32Array(n*4),R=rng(21);
+  const hash=(i,j)=>{let h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+  const noise=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return lerp(lerp(hash(xi,zi),hash(xi+1,zi),u),lerp(hash(xi,zi+1),hash(xi+1,zi+1),u),v);};
+  const maxD=37.2;
+  let k=0;
+  for(let i=0;i<GX;i++)for(let j=0;j<GY;j++){
+    const gx=i-C0,gy=j-R0,sel=gx===0&&gy===0?1:0;
+    const nn=noise(gx*.2+10,gy*.2+10)*.62+noise(gx*.55+40,gy*.55+40)*.38;
+    let h=.5+6.6*Math.pow(nn,2.3)+R()*.5;if(R()<.07)h=.12;if(sel)h=2.4;
+    aG.set([gx,gy,.01+R()*.99,sel?0:(R()<.2?1:0)],k*4);
+    aH.set([h,sel?-1:sat(.02+Math.hypot(gx,gy)/maxD*.88+R()*.05),sat(.03+(gy+R0)/GY*.84+R()*.07),sel],k*4);k++;
+  }
+  const wgeo=new T.InstancedBufferGeometry();
+  wgeo.setIndex(boxG.index);wgeo.setAttribute('position',boxG.attributes.position);wgeo.setAttribute('normal',boxG.attributes.normal);
+  wgeo.setAttribute('aG',ia(aG,4));wgeo.setAttribute('aH',ia(aH,4));wgeo.instanceCount=n;
+  const atlas=glyphs(256,64,w=>{w('DARK',6,14,5);w('LIVE',134,14,5);});
+  const pcx=GX-1-2*C0,pcy=GY-1-2*R0-.74;
+  const WU={uT:{value:0},uBuild:{value:0},uTex:{value:0},uCity:{value:0},uCover:{value:0},uLive0:{value:0},uPull:{value:1.1},uDim:{value:1},
+    uFog:{value:new T.Vector2(30,90)},uFogR:{value:new T.Vector2(400,800)},uBird:{value:new T.Vector2(0,0)},uSil:{value:0},uAtlas:{value:atlas},
+    uW1:{value:-9},uW2:{value:-1.3},uRes:{value:res},uMaxD:{value:maxD},uOff:{value:new T.Vector2(pcx,pcy+.74)}};
+  const blocks=new T.Mesh(wgeo,new T.ShaderMaterial({uniforms:WU,vertexShader:WALL_VS,fragmentShader:WALL_FS}));blocks.frustumCulled=false;
+  const plane=new T.Mesh(new T.PlaneGeometry(GX*2+2,GY*2+2),new T.ShaderMaterial({uniforms:WU,vertexShader:PLANE_VS,fragmentShader:PLANE_FS}));
+  plane.position.set(pcx,pcy,-.02);plane.frustumCulled=false;
+  const wall=new T.Group();wall.add(plane);wall.add(blocks);wall.visible=false;scene.add(wall);
+
+  // viewport gizmos: what the scene looks like before it is finished
+  const lines=(pts,color)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+    const l=new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity:0,depthWrite:false}));l.frustumCulled=false;return l;};
+  const gp=[];for(let i=-16;i<=16;i++)gp.push(i*2,0,-32,i*2,0,32,-32,0,i*2,32,0,i*2);
+  const grid=lines(gp,0x6c6c68);grid.position.y=-2.6;
+  const axX=lines([-70,0,0,70,0,0],0xe5484d),axZ=lines([0,0,-70,0,0,70],0x5c9a3c);axX.position.y=axZ.position.y=-2.59;
+  const cross=lines([-1.7,0,0,1.7,0,0,0,-1.7,0,0,1.7,0,0,0,-1.7,0,0,1.7],0xd9a900);
+  const cg=[],cb=[[-.5,-.32,1.3],[.5,-.32,1.3],[.5,.32,1.3],[-.5,.32,1.3]];
+  for(let i=0;i<4;i++)cg.push(0,0,0,cb[i][0],cb[i][1],cb[i][2],cb[i][0],cb[i][1],cb[i][2],cb[(i+1)%4][0],cb[(i+1)%4][1],cb[(i+1)%4][2]);
+  cg.push(-.2,.38,1.3,.2,.38,1.3,.2,.38,1.3,0,.62,1.3,0,.62,1.3,-.2,.38,1.3);
+  const camG=lines(cg,0xf08a24);camG.position.set(-2.9,.7,2.5);camG.lookAt(0,.1,0);
+  const giz=[grid,axX,axZ,cross,camG];giz.forEach(g=>{g.visible=false;scene.add(g);});
+
+  // build every shader program now, so nothing stalls the first time a new look scrolls into view
+  renderer.compile(scene,cam);
+  G={T,renderer,scene,cam,bird,cells,real,xrayA,inner,xrayB,halo,U,WU,eyes,wall,giz,cams:n,v:new T.Vector3(),v2:new T.Vector3(),v3:new T.Vector3(),sz:res};
+}
+function bootGL(){
+  try{initGL();resized=true;tBoot=performance.now()/1000;}
+  catch(err){root.classList.add('nogl');G=null;}
+}
+
+/* ---------- stage state ---------- */
+const TRACKS=['yaw','pitch','fov','fx','fy','morph','flap','fsp','brz','data','w1','w3','rad','glow','eye','eyeS','bgView','bgDay','build','tex','live0','dim','city','cover','gx','gy','gz','grot','gs','fogA','fogB','giz','gl','sil'];
+const KEYS=TRACKS.concat(['W','ax','ay','vis']);
+const cur={},tgt={};KEYS.forEach(k=>{cur[k]=0;tgt[k]=0;});
+let snap=true,active=1;
+const rel={t0:0,done:0};
+const fly={t0:0,on:false,land:false};
+
+function stateAt(x,t){
+  const T=tgt,asp=vw/vh;
+  for(const k of TRACKS)T[k]=TR(x,KY[k]);
+  T.W=P?TR(x,KY.wp):TR(x,KY.hl)*asp;
+  T.ax=TR(x,P?KY.axp:KY.axl);T.ay=TR(x,P?KY.ayp:KY.ayl);
+  T.vis=1;
+  T.yaw+=Math.sin(t*.4)*.015;
+  // before the scroll begins, the eye now and then gives away a few cells of what is underneath
+  if(x<.19&&!reduced){const p=(t%5.4)/5.4;if(p>.9)T.data=Math.max(T.data,.12*Math.sin((p-.9)*31.416));}
+  if(x>=NCH){
+    // landing: hand the framing over to the end card
+    const r=cardEl.getBoundingClientRect(),L=clamp(Math.min(vw*.3,vh*.2),84,190),k=ss(.1,.8,endK);
+    T.fx=lerp(T.fx,.03,k);T.fy=lerp(T.fy,-.545,k);T.W=lerp(T.W,1.9*vw/L,k);
+    T.ax=lerp(T.ax,((r.right-Math.min(r.width*.2,96))/vw)*2-1,k);T.ay=lerp(T.ay,1-(r.top/vh)*2,k);
+    if(fly.on){
+      const q=(t-fly.t0)/1.7;
+      if(q<1){T.morph=1;T.flap=1;const e=q*q;T.ax+=-1.3*e;T.ay+=1.5*e;T.W*=1-.55*e;T.yaw-=.5*e;}
+      else if(q<1.9){T.vis=0;T.morph=1;}
+      else{fly.on=false;fly.land=true;}
+    }
+  }
+}
+
+/* ---------- turning the model by hand ----------
+   Dragging adds to the film's own camera angle; scrolling on eases the view back to the film. */
+const orb={yaw:0,pitch:0,on:false,id:null,x:0,y:0,touch:false};
+function orbEnd(e){
+  if(!orb.on||(e&&e.pointerId!==orb.id))return;
+  orb.on=false;root.classList.remove('drag');
+  orb.yaw=((orb.yaw+Math.PI)%6.2831853+6.2831853)%6.2831853-Math.PI;
+}
+window.addEventListener('pointerdown',e=>{
+  if(!G||orb.on||e.button>0||e.isPrimary===false)return;
+  const el=e.target;
+  if(!(el===endEl||(el.closest&&el.closest('#film')))||(el.closest&&el.closest('a,button')))return;
+  orb.on=true;orb.id=e.pointerId;orb.x=e.clientX;orb.y=e.clientY;orb.touch=e.pointerType==='touch';
+  if(!orb.touch){root.classList.add('drag');try{(el===endEl?endEl:film).setPointerCapture(e.pointerId);}catch(err){}}
+});
+window.addEventListener('pointermove',e=>{
+  if(!orb.on||e.pointerId!==orb.id)return;
+  if(!orb.touch&&e.buttons===0){orbEnd(e);return;}
+  const k=4.7/Math.max(vw,600),dx=e.clientX-orb.x,dy=e.clientY-orb.y;orb.x=e.clientX;orb.y=e.clientY;
+  orb.yaw-=dx*k;if(!orb.touch)orb.pitch+=dy*k;
+});
+window.addEventListener('pointerup',orbEnd);window.addEventListener('pointercancel',orbEnd);
+window.addEventListener('blur',()=>orbEnd());
+
+/* ---------- frame ---------- */
+let pale=0,last=0,scanT=3,scanK=-1,blinkT=0,codeT=0,clockT=0,clock=86381,sweepK=-1,glT=0,glOn=false,chapter=-1;
+function px(el,x,y){el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';}
+function op(el,v){v=v<.004?0:v;if(el._o!==v){el._o=v;el.style.opacity=v;}}
+function cls(el,name,on){const key='_c'+name;if(el[key]!==on){el[key]=on;el.classList.toggle(name,on);}}
+function scr(v){return[(v.x*.5+.5)*vw,(-v.y*.5+.5)*vh];}
+function project(p){return scr(G.v.set(p[0],p[1],p[2]).applyMatrix4(G.bird.matrixWorld).project(G.cam));}
+function projectW(p){return scr(G.v.set(p[0],p[1],p[2]).applyMatrix4(G.wall.matrixWorld).project(G.cam));}
+// a label joined to a point on the model; returns where the label sits across the screen (-1..1)
+function placeTag(tag,line,a,dx,dy,taken){
+  const w=tag.offsetWidth,h=tag.offsetHeight,x=clamp(a[0]+dx-(dx<0?w:0),8,vw-w-8);
+  let y=clamp(a[1]+dy-(dy<0?h:0),58,vh-58-h);
+  if(taken){for(const r of taken)if(x<r[0]+r[2]+6&&x+w+6>r[0]&&y<r[1]+r[3]+5&&y+h+5>r[1])y=r[1]+r[3]+6;taken.push([x,y,w,h]);}
+  line.setAttribute('x1',a[0]);line.setAttribute('y1',a[1]);
+  line.setAttribute('x2',clamp(a[0],x,x+w));line.setAttribute('y2',clamp(a[1],y,y+h));
+  px(tag,x,y);return(x+w*.5)/vw*2-1;
+}
+const NAMES=[['Watching','sector 12'],['Inspecting','unit CL-7'],['Auditing','camera network'],['Ready','all sectors'],['Covering','metro grid'],['Standing by','all sectors']];
+const SEEN=['Face 0.97 match','Plate KXR-2291','Audio 2 voices'];
+function frame(now){
+  requestAnimationFrame(frame);
+  const t=now/1000,dt=Math.min(.05,Math.max(.001,t-last));last=t;
+  if(resized){
+    resized=false;snap=true;fitDots();
+    if(G){G.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));G.renderer.setSize(vw,vh,false);G.renderer.getDrawingBufferSize(G.sz);G.cam.aspect=vw/vh;}
+  }
+  readFilm();
+  const x=tau,ch=Math.min(NCH,Math.floor(x)),moved=ptau<0?0:Math.abs(x-ptau);
+  if(ptau>=0)for(const m of [1,3])if((ptau-m)*(x-m)<0)flash(.8);
+  // release: the command types itself, then the flock answers
+  if(x>=3&&x<4){
+    if(!rel.t0)rel.t0=t;
+    const total=cmd.total,n=reduced?total:Math.min(total,Math.max(Math.floor(Math.max(0,t-rel.t0-.9)/.06),Math.floor(sat((x-3.14)/.16)*total)));
+    if(n>=total&&!rel.done){rel.done=t;if(ptau>=0)flash(.5);}
+    cmd.draw(n,n<total?true:Math.floor(t*2.4)%2===0,(!reduced&&n>=total&&Math.random()<.04)?1+((t*60)|0):0);
+  }else if(rel.t0&&(x<2.98||x>4.02)){rel.t0=0;rel.done=0;}
+  cls(cmd.host,'on',x>=3.12&&x<3.97);
+  if(x>NCH+.3&&!reduced)logo.draw(10,false,Math.random()<.014?1+((t*60)|0):0);
+  ptau=x;
+
+  stateAt(x,t);
+  if(fly.land){fly.land=false;for(const k of KEYS)cur[k]=tgt[k];cur.vis=0;}
+  const a=snap?1:1-Math.exp(-dt*9),aEnd=snap?1:lerp(a,1,ss(.55,.85,endK));
+  for(const k of KEYS)cur[k]+=(tgt[k]-cur[k])*(k==='ax'||k==='ay'||k==='W'?aEnd:a);
+  snap=false;
+
+  // captions; the x-ray tour steps through the five parts as you scroll
+  for(const r of ranged){const on=x>=r.a&&x<=r.b;if(on!==r.on){r.on=on;r.el.classList.toggle('on',on);}}
+  active=x<1.3?1:x<1.74?1+Math.min(4,Math.floor((x-1.3)/.088)):0;
+
+  // backgrounds: night underneath, day and viewport grey fade over it, the paper is wiped across
+  op(bgDay,cur.bgDay);op(bgView,cur.bgView);
+  const pr=Math.min(cur.w1,cur.w3),bR=clamp((1-(pr*.5+.5))*100,0,100),band=bR<99.9;
+  if(bgPaper._b!==band){bgPaper._b=band;bgPaper.style.display=band?'block':'none';}
+  if(band){const cp='inset(0 '+bR.toFixed(2)+'% 0 0)';if(bgPaper._cp!==cp){bgPaper._cp=cp;bgPaper.style.clipPath=cp;bgPaper.style.webkitClipPath=cp;}}
+  [[wl1,cur.w1],[wl2,cur.w3]].forEach(w=>{const on=w[1]>-.999&&w[1]<.999;op(w[0],on?1:0);if(on)px(w[0],(w[1]*.5+.5)*vw,0);});
+  const lightBase=cur.bgView>.5||cur.bgDay>.5,onPaper=v=>v<pr,inX=v=>v<cur.w1;
+  const lightL=lightBase||onPaper(-.86),lightR=lightBase||onPaper(.86),covered=!!G&&x>4.4&&x<5.1&&cur.cover>.2;
+  cls(hudDivs[0],'ink',lightL);cls(hudDivs[1],'ink',lightR);cls(hudDivs[2],'ink',lightL&&!covered);cls(hudDivs[3],'ink',lightR&&!covered);
+  cls(hud,'blink',t<blinkT);cls(sweepEl,'ink',lightBase);
+  cls(hud,'boxed',!!G&&((x>2.5&&cur.dim>.5&&x<3.3)||(x>4.05&&x<4.24)||(x>4.2&&x<5.3&&cur.cover>.08)));cls(hud,'plate',x>5.5);cls(hud,'sheet',x>.98&&x<2.02);
+  cls(fxEl,'ink',lightBase||onPaper(-.2));
+
+  // corner readouts
+  if(ch!==chapter){chapter=ch;scramble(hudState,NAMES[ch][0]);scramble(hudSub,NAMES[ch][1]);}
+  if(ch===3&&rel.done)scramble(hudState,'Releasing');
+  if(ch===0){setText(hudK1,'Units');setText(hudV1,'412,906');setText(hudK2,'Airborne');setText(hudV2,(61.2+Math.sin(t*.7)*.3).toFixed(1)+'%');}
+  else if(ch===1){setText(hudK1,'Part');setText(hudV1,pad2(active||5)+'/05');setText(hudK2,'Scan');setText(hudV2,pad2(Math.round(sat((x-1)/.76)*99))+'%');}
+  else if(ch===2){const nc=G?G.cams:3584;setText(hudK1,'Cameras');setText(hudV1,fmt(nc*Math.min(1,cur.build*1.004)));setText(hudK2,'Dark');setText(hudV2,(78.4*sat(cur.tex)-(cur.live0>.5?.1:0)).toFixed(1)+'%');}
+  else if(ch===3){setText(hudK1,'Flock');setText(hudV1,'412,906');setText(hudK2,'Ack');setText(hudV2,rel.done?fmt(412906*(1-Math.pow(1-sat((t-rel.done)/1.3),3))):'0');}
+  else if(ch===4){const c=sat(cur.cover);setText(hudK1,'Ledges');setText(hudV1,fmt(26122*c)+'/26,201');setText(hudK2,'Coverage');setText(hudV2,(99.7*c).toFixed(1)+'%');setText(covPct,(99.7*c).toFixed(1)+'%');}
+  else{setText(hudK1,'Units');setText(hudV1,'412,906');setText(hudK2,'Status');setText(hudV2,'Nominal');}
+  scramble(hudMatter,inX(0)?(onPaper(0)?'X-ray':'Negative'):cur.rad>1?'Glow':cur.data<.5?'Feather':(ch===2&&cur.build>.05&&cur.tex<.5?'Clay':'Data'));
+  if(t>clockT){clockT=t+1;clock=clock>0?clock-1:86399;setText(hudClock,pad2((clock/3600)|0)+':'+pad2(((clock/60)|0)%60)+':'+pad2(clock%60));}
+  if(t>codeT){
+    codeT=t+2.6;const h=((Math.random()*65535)|0).toString(16).toUpperCase().padStart(4,'0');
+    scramble(hudCode,'CL7-'+h+' HDG '+String((Math.random()*360)|0).padStart(3,'0'));
+    scramble(hudCode2,' ALT '+String(20+((Math.random()*60)|0)).padStart(3,'0')+' SIG -'+(48+((Math.random()*30)|0)));
+  }
+
+  // flashes, sweeps, glitch blocks
+  if(flashV>.004){flashV*=Math.exp(-dt*6.5);op(flashEl,flashV);}else if(flashEl._o)op(flashEl,0);
+  if(!reduced){
+    if(t>scanT){scanT=t+5+Math.random()*4;scanK=0;sweepK=0;blinkT=t+.09;}
+    if(scanK>=0){scanK+=dt/1.1;if(scanK>1)scanK=-1;}
+    if(sweepK>=0){sweepK+=dt/.9;if(sweepK>1){sweepK=-1;op(sweepEl,0);}else{op(sweepEl,.5*Math.sin(sweepK*Math.PI));px(sweepEl,0,sweepK*vh);}}
+    if(cur.gl>.03&&G){
+      glOn=true;
+      if(t>glT){glT=t+.07;gEls.forEach(e=>{
+        if(Math.random()<.45){const w=24+Math.random()*vw*.3,h=16+Math.random()*vh*.15;e.style.width=w.toFixed(0)+'px';e.style.height=h.toFixed(0)+'px';px(e,Math.random()*(vw-w),Math.random()*(vh-h));}
+        op(e,Math.random()<cur.gl*.75?.3+Math.random()*.5:0);});}
+    }else if(glOn){glOn=false;gEls.forEach(e=>op(e,0));}
+  }
+
+  if(!G)return;
+  const U=G.U,WU=G.WU,bird=G.bird,cam=G.cam,asp=vw/vh;
+  const boot=t-tBoot,bootV=reduced?1:sat(boot/1.1);
+  U.uT.value=t;WU.uT.value=t;U.uPh.value=(U.uPh.value+dt*cur.fsp)%6.2831853;
+  U.uMorph.value=cur.morph;U.uData.value=cur.data;U.uVis.value=cur.vis*bootV;U.uFlap.value=cur.flap;U.uActive.value=active;
+  U.uW1.value=WU.uW1.value=cur.w1;U.uW3.value=cur.w3;U.uRad.value=cur.rad;U.uGlow.value=cur.glow;
+  U.uScan.value=scanK>=0?lerp(-1.35,1.2,scanK):-9;U.uScanAmt.value=scanK>=0?1:0;
+  const perched=cur.morph<.002,bandOpen=cur.w1>-1.2;
+  G.cells.visible=!(cur.w1>1.2||cur.rad>3.2);
+  G.real.visible=perched&&cur.data<.999&&cur.w1<1.2;
+  G.xrayA.visible=G.inner.visible=perched&&bandOpen;
+  G.xrayB.visible=cur.rad>.01;
+  const ho=.5*sat(cur.rad/2.4);G.halo.visible=ho>.01;G.halo.material.opacity=ho;
+
+  // bird stays at the origin; the camera orbits it and the wall moves around it
+  bird.position.set(0,Math.sin(t*1.7)*.04*cur.morph,0);
+  bird.rotation.set(0,Math.PI+Math.sin(t*.45)*.02*(1-cur.morph),cur.brz+Math.sin(t*1.3)*.03*cur.flap);
+  bird.updateMatrixWorld(true);
+  const pk=1-Math.exp(-dt*4);par.x+=(par.tx-par.x)*pk;par.y+=(par.ty-par.y)*pk;
+  // the hand-turned offset fades as the film moves on, and never takes the camera behind the wall or under the city
+  if(!orb.on&&moved>0){const k=Math.exp(-moved*14);orb.yaw*=k;orb.pitch*=k;}
+  if(x>2.06&&x<3.05)orb.yaw=clamp(orb.yaw,-1.38-cur.yaw,1.38-cur.yaw);
+  orb.pitch=clamp(orb.pitch,(x>2.06&&x<5.5?.03:-1.4)-cur.pitch,1.45-cur.pitch);
+  const pf=reduced?0:1,yaw=cur.yaw+orb.yaw+par.x*.09*pf,pitch=clamp(cur.pitch+orb.pitch-par.y*.04*pf,-1.45,1.45);
+  const tg=G.v2.set(cur.fx,cur.fy,0).applyMatrix4(bird.matrixWorld);
+  const th=Math.tan(cur.fov*Math.PI/360),dist=cur.W/(2*th*asp),H=2*th*dist,W=H*asp;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  cam.fov=cur.fov;cam.updateProjectionMatrix();
+  cam.position.set(tg.x+sy*cp*dist,tg.y+sp*dist,tg.z+cy*cp*dist);cam.up.set(0,1,0);cam.lookAt(tg);
+  const sx=-cur.ax*W/2,su=-cur.ay*H/2;
+  cam.position.x+=cy*sx-sy*sp*su;cam.position.y+=cp*su;cam.position.z+=-sy*sx-cy*sp*su;
+  cam.updateMatrixWorld(true);
+  // seen from above against covered rooftops the bird turns pale, so it never sits blue on blue
+  const elev=Math.asin(clamp(-G.v.copy(bird.position).sub(cam.position).normalize().y,-1,1));
+  pale+=(ss(.38,.56,elev)*ss(.3,.5,cur.cover)*(x>4.2&&x<5.3?1:0)-pale)*a;U.uPale.value=pale;
+
+  // wall / city
+  const wall=G.wall;
+  wall.visible=cur.build>.003&&!(x>NCH+.75);
+  wall.position.set(cur.gx,cur.gy,cur.gz);wall.rotation.x=cur.grot;wall.scale.setScalar(cur.gs);wall.updateMatrixWorld(true);
+  WU.uBuild.value=cur.build;WU.uTex.value=cur.tex;WU.uLive0.value=cur.live0;WU.uDim.value=cur.dim;WU.uCity.value=cur.city;WU.uCover.value=cur.cover;
+  WU.uFog.value.set(dist*cur.fogA,dist*cur.fogB);
+  wall.worldToLocal(G.v.set(0,0,0));WU.uBird.value.set(G.v.x,G.v.y);
+  WU.uFogR.value.set(lerp(400,17,cur.city),lerp(800,35,cur.city));
+  WU.uSil.value=cur.sil;
+  const go=cur.giz*(reduced?.6:(.85+.15*Math.sin(t*30)));
+  G.giz.forEach((g,i)=>{const o=go*(i===0?.45:.9);g.visible=o>.01;g.material.opacity=o;});
+
+  // eyes
+  const bootK=reduced?1:(boot<1.0?0:boot<1.12?1:boot<1.24?.1:boot<1.4?.8:boot<1.47?.3:1);
+  const eo=cur.eye*bootK*sat(cur.vis*2-.6)*(reduced?1:(.92+.08*Math.sin(t*9)));
+  const es=cur.eyeS*(1+.3*sat(1-Math.abs(cur.data-.12)*8)*(x<1?1:0));
+  G.eyes.forEach((e,i)=>{
+    const s=i?1:-1;e.position.set(lerp(.592,.737,cur.morph),lerp(.574,.125,cur.morph),s*.105);e.scale.set(es,es,1);
+    const w=G.v.copy(e.position).applyMatrix4(bird.matrixWorld),n=G.v2.set(0,0,s).transformDirection(bird.matrixWorld);
+    const face=sat(n.dot(G.v3.copy(cam.position).sub(w).normalize())*2.4+.1);
+    const o=eo*face*(inX(w.project(cam).x)?0:1);
+    e.material.opacity=o;e.visible=o>.01;
+  });
+
+  // overlays tied to the model
+  const mo=ss(1.28,1.32,x)*(1-ss(1.8,1.84,x));
+  for(let i=0;i<5;i++){const el=mkEls[i];if(mo>0){const p=project(ANCHOR[i]);px(el,p[0],p[1]);cls(el,'on',active===i+1);}op(el,mo);}
+  const o=[0,0,0];let ro=0;
+  if(x<1.3){
+    // what the eye is taking in: three readings, each joined to the lens
+    const e=project([.592,.574,-.105]),out=1-ss(1.23,1.27,x);
+    const off=P?[[-.40*vw,-.2*vh],[-.5*vw,-.105*vh],[-.42*vw,.115*vh]]:[[-.27*vw,-Math.max(.25*vh,112)],[-.35*vw,-Math.max(.085*vh,46)],[-.29*vw,Math.max(.075*vh,34)]];
+    for(let i=0,taken=[];i<3;i++){
+      o[i]=ss(.44+.07*i,.5+.07*i,x)*out;
+      if(o[i]>0){setText(tags[i],SEEN[i]);cls(tags[i],'ink',onPaper(placeTag(tags[i],tls[i],e,off[i][0],off[i][1],taken)));}
+    }
+  }else if(x>2.2&&x<3.1){
+    o[0]=ss(2.32,2.42,x)*(1-ss(3,3.06,x));
+    if(o[0]>0){setText(tags[0],cur.live0>.5?'CAM 0417 live':'CAM 0417 dark 212 d');placeTag(tags[0],tls[0],projectW([-.86,0,2.7]),-30,-52);cls(tags[0],'ink',lightBase);}
+  }else if(x>3.3&&x<4.1){
+    // wing tips, bent the same way the shader bends them
+    const fa=(Math.sin(U.uPh.value)*.62+.1)*cur.flap*1.162,ty=.08+.14*Math.cos(fa)+1.27*Math.sin(fa),tz=.16+1.27*Math.cos(fa)-.14*Math.sin(fa);
+    const c=project([0,.06,0]),a1=project([-.32,ty,-tz]),a2=project([-.32,ty,tz]);
+    ring.setAttribute('cx',c[0]);ring.setAttribute('cy',c[1]);ring.setAttribute('r',clamp(Math.hypot(a1[0]-a2[0],a1[1]-a2[1])*.31,56,vh*.3));
+    ro=.6*ss(3.46,3.54,x)*(1-ss(3.84,3.9,x));o[0]=o[1]=ss(3.5,3.58,x)*(1-ss(3.82,3.88,x));
+    if(o[0]>0){setText(tags[0],'CL7-0417');setText(tags[1],'Airborne');const l=a1[0]<a2[0]?a1:a2,r=a1[0]<a2[0]?a2:a1;placeTag(tags[0],tls[0],l,-10,vh<520?44:-56);placeTag(tags[1],tls[1],r,10,48);cls(tags[0],'ink',false);cls(tags[1],'ink',false);}
+  }
+  op(ring,ro);for(let i=0;i<3;i++){op(tags[i],o[i]);op(tls[i],o[i]*.7);}
+
+  G.renderer.render(G.scene,cam);
+}
+
+/* ---------- end card ---------- */
+$('.go').addEventListener('click',e=>{e.preventDefault();flash(1);endEl.scrollIntoView();$('#req').focus({preventScroll:true});});
+$('#req').addEventListener('click',function(){
+  this.disabled=true;
+  const msg='Request logged. A unit is on its way to your window.';
+  typeInto($('#reply'),msg);$('#replySr').textContent=msg;
+  if(!reduced){fly.on=true;fly.t0=performance.now()/1000;flash(.35);}
+  setTimeout(()=>{this.disabled=false;},5200);
+});
+
+fitDots();
+requestAnimationFrame(now=>{started=true;frame(now);setTimeout(bootGL,40);});
+})();
+</script>
+</body>
+</html>
