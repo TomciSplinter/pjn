@@ -712,6 +712,11 @@ function frame(now){
 
 /* ---------- end card ---------- */
 $('.go').addEventListener('click',e=>{e.preventDefault();flash(1);endEl.scrollIntoView();$('#req').focus({preventScroll:true});});
+$('#ca').addEventListener('click',function(){
+  const t=$('#caT').textContent,s=$('#caS'),ok=()=>{s.textContent='Copied';clearTimeout(s._t);s._t=setTimeout(()=>{s.textContent='Copy';},1800);};
+  const old=()=>{try{const a=D.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:0;top:0;opacity:0';D.body.appendChild(a);a.select();const r=D.execCommand('copy');a.remove();if(r)ok();else throw 0;}catch(e){const r=D.createRange();r.selectNodeContents($('#caT'));const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent='Selected';}};
+  try{navigator.clipboard.writeText(t).then(ok,old);}catch(e){old();}
+});
 $('#req').addEventListener('click',function(){
   this.disabled=true;
   const msg='Request logged. A unit is on its way to your window.';

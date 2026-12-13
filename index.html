@@ -149,6 +149,11 @@ main{position:relative;z-index:3}
 .tagline{font:900 clamp(15px,2vw,22px)/1 var(--f-display);font-stretch:125%;text-transform:uppercase;margin-top:18px}
 .tally{font:500 11px/1.6 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:rgba(238,243,255,.78);font-variant-numeric:tabular-nums;max-width:44ch;text-wrap:balance}
 .tally i{display:inline-block;height:.9em;width:var(--w,6ch);background:rgba(238,243,255,.78);vertical-align:-.1em}
+.ca{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;max-width:100%;font:500 11px/1.5 var(--f-mono);letter-spacing:.04em;color:var(--frost);background:rgba(238,243,255,.06);border:1px solid rgba(238,243,255,.32);padding:10px 14px;cursor:pointer;user-select:text;-webkit-user-select:text;transition:border-color .15s}
+.ca:hover{border-color:rgba(238,243,255,.75)}
+.ca b{font-weight:600;letter-spacing:.12em;opacity:.62}
+.ca span{overflow-wrap:anywhere;min-width:0}
+.ca em{font-style:normal;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--horizon);min-width:6ch;text-align:left}
 #req{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--frost);background:transparent;border:1px solid rgba(238,243,255,.75);padding:15px 20px;cursor:pointer;transition:background .15s,color .15s}
 #req:hover{background:var(--frost);color:var(--night)}
 #req:disabled{opacity:.45;cursor:default;background:transparent;color:var(--frost)}
@@ -247,6 +252,7 @@ main{position:relative;z-index:3}
       <p class="tagline">Runs on breadcrumbs.</p>
     </div>
     <p class="tally">412,906 units in service. Operated by <i style="--w:7ch"></i> Ministry of the Interior, Department of <i style="--w:9ch"></i> and 12 other governments. 0 press releases.</p>
+    <button type="button" class="ca" id="ca" aria-label="Copy contract address"><b>CA</b><span id="caT">3YCWJJTTrPbNU5TeND9nLTEzPneL9hmzzwLZnhQEpump</span><em id="caS">Copy</em></button>
     <button type="button" id="req">Request a briefing</button>
     <p class="reply" id="reply" aria-hidden="true"></p>
     <p class="sr" id="replySr" role="status"></p>
@@ -1388,6 +1394,11 @@ function frame(now){
 
 /* ---------- end card ---------- */
 $('.go').addEventListener('click',e=>{e.preventDefault();flash(1);endEl.scrollIntoView();$('#req').focus({preventScroll:true});});
+$('#ca').addEventListener('click',function(){
+  const t=$('#caT').textContent,s=$('#caS'),ok=()=>{s.textContent='Copied';clearTimeout(s._t);s._t=setTimeout(()=>{s.textContent='Copy';},1800);};
+  const old=()=>{try{const a=D.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:0;top:0;opacity:0';D.body.appendChild(a);a.select();const r=D.execCommand('copy');a.remove();if(r)ok();else throw 0;}catch(e){const r=D.createRange();r.selectNodeContents($('#caT'));const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent='Selected';}};
+  try{navigator.clipboard.writeText(t).then(ok,old);}catch(e){old();}
+});
 $('#req').addEventListener('click',function(){
   this.disabled=true;
   const msg='Request logged. A unit is on its way to your window.';
